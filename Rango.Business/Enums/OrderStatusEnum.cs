@@ -2,7 +2,8 @@
 
 public enum OrderStatusEnum
 {
-    New,
-    Preparing,
-    Closed
+    NEW,
+    PREPARING,
+    IN_ATTENDEMENT,
+    CLOSED
 }

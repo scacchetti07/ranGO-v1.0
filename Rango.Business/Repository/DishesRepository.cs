@@ -1,12 +1,13 @@
-﻿using Rango.Business.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Rango.Business.Interfaces.Repositories;
+using Rango.Business.Settings;
 
-namespace Rango.App.Repository;
-public class DishesRepository
+namespace Rango.Business.Repository;
+public class DishesRepository : IDishesRepository
 {
+    private readonly RangoContext _context;
 
+    public DishesRepository(RangoContext context)
+    {
+        _context = context;
+    }
 }

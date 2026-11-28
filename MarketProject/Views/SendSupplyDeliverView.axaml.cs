@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -42,7 +42,9 @@ public partial class SendSupplyDeliverView : Window
             e.Handled = true;
         }, RoutingStrategies.Tunnel);
 
-        SupplyNameAutoCompleteBox.ItemsSource = Database.SupplyList.Select(s => s.Name);
+        // TODO(remap): Database não existe mais
+        //SupplyNameAutoCompleteBox.ItemsSource = Database.SupplyList.Select(s => s.Name);
+        SupplyNameAutoCompleteBox.ItemsSource = new List<string>();
     }
 
     private void ReturnButton_OnClick(object sender, RoutedEventArgs e)
@@ -93,7 +95,8 @@ public partial class SendSupplyDeliverView : Window
             return;
         }
 
-        selectedSupply.InDeliver = true;
+        // TODO(remap): InDeliver não existe mais (ver SupplierStatus)
+        //selectedSupply.InDeliver = true;
         SupplyController.UpdateSupply(selectedSupply);
         SendSupply?.Invoke(selectedSupply);
         Close();    
@@ -105,7 +108,7 @@ public partial class SendSupplyDeliverView : Window
         var selectedSupply = SupplyController.FindSupplyByName(keyword);
         if (selectedSupply is null) return;
         
-        DeliverTextBox.Text = $"{selectedSupply.DayLimit} dias";
+        DeliverTextBox.Text = $"{selectedSupply.Deadline} dias";
         CnpjTextBox.Text = selectedSupply.Cnpj;
     }
 }

@@ -64,7 +64,7 @@ public class SupplyAddViewModel : ViewModelBase
         {
             _productName = value;
             ClearErrors(nameof(ProductName));
-            if (ProductName?.Trim() != "" && StorageController.FindProductByNameAsync(ProductName) is null)
+            if (ProductName?.Trim() != "" && ProductsController.FindProductByNameAsync(ProductName) is null)
                 AddError(nameof(ProductName), "Produto digitado não no estoque!");
             else if (!string.IsNullOrEmpty(ProductName))
                 AddError(nameof(ProductName), "Produto não foi adicionado. Clique 'Enter'");

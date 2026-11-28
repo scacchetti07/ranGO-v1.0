@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -12,7 +12,6 @@ using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 using ReactiveUI;
 using Newtonsoft.Json;
-using db = Rango.Business.Models.Database;
 
 namespace Rango.App.ViewModels;
 
@@ -88,11 +87,13 @@ public class OptionsViewModel : ViewModelBase
     public async void BackupFiles()
     {
         string Today = DateTime.Now.ToShortDateString().Replace('/', '.');
-        List<string> jsonLists = new()
-        {
-            JsonConvert.SerializeObject(db.SupplyList), JsonConvert.SerializeObject(db.ProductsList),
-            JsonConvert.SerializeObject(db.OrdersList), JsonConvert.SerializeObject(db.FoodsMenuList)
-        };
+        // TODO(remap): "db" (Database) não existe mais
+        //List<string> jsonLists = new()
+        //{
+        //    JsonConvert.SerializeObject(db.SupplyList), JsonConvert.SerializeObject(db.ProductsList),
+        //    JsonConvert.SerializeObject(db.OrdersList), JsonConvert.SerializeObject(db.FoodsMenuList)
+        //};
+        List<string> jsonLists = new() { "[]", "[]", "[]", "[]" };
         var backupFilesName = new List<string>
         {
             "supplys.json", "products.json",

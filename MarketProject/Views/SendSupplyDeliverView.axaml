@@ -6,7 +6,7 @@
         x:Class="Rango.App.Views.SendSupplyDeliverView"
         Title="Definir Entrega - ranGO!"
         WindowStartupLocation = "CenterScreen"
-        ExtendClientAreaChromeHints = "NoChrome"
+        ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaToDecorationsHint = "True"
         CanResize = "False"
         ShowInTaskbar = "False"

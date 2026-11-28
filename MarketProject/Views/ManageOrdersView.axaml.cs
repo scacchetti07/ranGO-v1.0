@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -17,6 +17,7 @@ using Rango.App.ViewModels;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
+using Rango.Business.Enums;
 
 namespace Rango.App.Views;
 
@@ -59,7 +60,9 @@ public partial class ManageOrdersView : Window
             e.Handled = true;
         }, RoutingStrategies.Tunnel);
 
-        FoodsAutoCompleteBox.ItemsSource = Database.FoodsMenuList.Select(f => f.FoodName);
+        // TODO(remap): Database não existe mais
+        //FoodsAutoCompleteBox.ItemsSource = Database.FoodsMenuList.Select(f => f.FoodName);
+        FoodsAutoCompleteBox.ItemsSource = new List<string>();
     }
 
     public ManageOrdersView(string id) : this()
@@ -78,20 +81,22 @@ public partial class ManageOrdersView : Window
     {
         var selectedOrders = OrderController.FindOrders(id);
         AddNewOrderButton.Content = "Editar";
-        TableNumberTextBox.Text = selectedOrders.TableNumber.ToString();
-        WaiterNameTextBox.Text = selectedOrders.WaiterName;
-        _vm.OrderStatus = selectedOrders.OrderStatus;
-        List<Dishes> foods = (await FoodMenuController.FindFoodsByOrders(selectedOrders.FoodsOrder)).ToList();
-        foreach (var food in foods)
-        {
-            AutoCompleteSelectedFoodsList.Add(food);
-            TagContentStackPanel.Children.Add(GenereteAutoCompleteTag(food));
+        TableNumberTextBox.Text = selectedOrders.TableNumber;
+        // TODO(remap): WaiterName, OrderStatus, FoodsOrder, FoodDescription e _vm.OrderStatus não existem mais
+        //WaiterNameTextBox.Text = selectedOrders.WaiterName;
+        //_vm.OrderStatus = selectedOrders.OrderStatus;
+        //List<Dishes> foods = (await FoodMenuController.FindFoodsByOrders(selectedOrders.FoodsOrder)).ToList();
+        //foreach (var food in foods)
+        //{
+        //    AutoCompleteSelectedFoodsList.Add(food);
+        //    TagContentStackPanel.Children.Add(GenereteAutoCompleteTag(food));
 
-            var itemSource = FoodsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
-            itemSource.Remove(food.FoodName);
-            FoodsAutoCompleteBox.ItemsSource = itemSource;
-        }
-        FoodDescriptionTextBox.Text = selectedOrders.FoodDescription;
+        //    var itemSource = FoodsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
+        //    itemSource.Remove(food.FoodName);
+        //    FoodsAutoCompleteBox.ItemsSource = itemSource;
+        //}
+        //FoodDescriptionTextBox.Text = selectedOrders.FoodDescription;
+        await Task.CompletedTask;
     }
     private async void AddNewOrder_OnClick(object sender, RoutedEventArgs e)
     {
@@ -104,21 +109,30 @@ public partial class ManageOrdersView : Window
             if (int.Parse(TableNumberTextBox.Text) < 1)
                 throw new Exception("O número da mesa deve ser superior a 0.");
             
-            var newOrder = new Orders(int.Parse(TableNumberTextBox.Text!), WaiterNameTextBox.Text,
-                AutoCompleteSelectedFoodsList.Select(f => f.Id).ToList(), OrderStatusEnum.New, FoodDescriptionTextBox.Text);
+            // TODO(remap): construtor antigo de Orders não existe mais
+            //var newOrder = new Orders(int.Parse(TableNumberTextBox.Text!), WaiterNameTextBox.Text,
+            //    AutoCompleteSelectedFoodsList.Select(f => f.Id).ToList(), OrderStatusEnum.New, FoodDescriptionTextBox.Text);
+            var newOrder = new Orders
+            {
+                TableNumber = TableNumberTextBox.Text,
+                Dishes = AutoCompleteSelectedFoodsList.ToList(),
+                Details = FoodDescriptionTextBox.Text,
+                Status = OrderStatusEnum.NEW
+            };
             
             if (_editUserId is not null)
             {
-                newOrder.Id = _editUserId;
-                newOrder.OrderStatus = _vm.OrderStatus;
+                // TODO(remap): Id agora é Guid; _vm.OrderStatus e OrderHomeViewModel.IsEditable foram comentados
+                //newOrder.Id = _editUserId;
+                //newOrder.OrderStatus = _vm.OrderStatus;
                 OrderController.EditOrder(newOrder);
-                OrderHomeViewModel.IsEditable = true;
+                //OrderHomeViewModel.IsEditable = true;
                 Close();
                 //OrderAdded?.Invoke(newOrder);
                 return;
             }
 
-            OrderHomeViewModel.IsEditable = false;
+            //OrderHomeViewModel.IsEditable = false;
             _task.TrySetResult(newOrder);
             Close();
         }
@@ -187,7 +201,8 @@ public partial class ManageOrdersView : Window
 
         AutoCompleteSelectedFoodsList.Add(food);
         var itemSource = FoodsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
-        itemSource.Remove(food.FoodName);
+        //itemSource.Remove(food.FoodName);
+        itemSource.Remove(food.Name);
         FoodsAutoCompleteBox.ItemsSource = itemSource;
 
         FoodsAutoCompleteBox.Text = "";
@@ -196,7 +211,8 @@ public partial class ManageOrdersView : Window
 
     public Border GenereteAutoCompleteTag(Dishes food)
     {
-        Label label = new() { Content = food.FoodName };
+        //Label label = new() { Content = food.FoodName };
+        Label label = new() { Content = food.Name };
         Image image = new();
         StackPanel stackPanel = new() { Children = { label, image } };
 
@@ -211,7 +227,8 @@ public partial class ManageOrdersView : Window
             TagContentStackPanel.Children.Remove(border);
 
             var itemSource = FoodsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
-            itemSource.Add(food.FoodName);
+            //itemSource.Add(food.FoodName);
+            itemSource.Add(food.Name);
             FoodsAutoCompleteBox.ItemsSource = itemSource;
         };
         return border;

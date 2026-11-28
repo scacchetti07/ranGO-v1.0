@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -19,13 +19,12 @@ using Rango.App.Controllers;
 using Rango.App.Controls;
 using Rango.Business.Models;
 using Rango.App.ViewModels;
-using MongoDB.Driver;
-using MongoDB.Driver.Linq;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 using ReactiveUI;
 using OrderCtrl = Rango.App.Controllers.OrderController;
+using Rango.Business.Enums;
 
 namespace Rango.App.Views;
 
@@ -52,7 +51,7 @@ public partial class OrderHomeView : UserControl
             else
                 UpdateOrders(order);
 
-            if (order == OrderStatusEnum.Closed)
+            if (order == OrderStatusEnum.CLOSED)
             {
                 DeleteOrderButton.IsVisible = true;
                 OrderHomeButtons.Margin = new Thickness(243, 0);
@@ -65,24 +64,25 @@ public partial class OrderHomeView : UserControl
         };
 
         InitMethods();
-        Database.DatabaseRestored += () =>
-        {
-            Dispatcher.UIThread.Post(InitMethods); 
-            Dispatcher.UIThread.Post(() =>
-            {
-                UpdateOrders();
-            });
-        };    
+        //Database.DatabaseRestored += () =>
+        //{
+        //    Dispatcher.UIThread.Post(InitMethods); 
+        //    Dispatcher.UIThread.Post(() =>
+        //    {
+        //        UpdateOrders();
+        //    });
+        //};    
     }
 
     private void InitMethods()
     {
-        Database.OrdersList.CollectionChanged += UpdateOrdersAndShowPopupIfNotEditable;
+        //Database.OrdersList.CollectionChanged += UpdateOrdersAndShowPopupIfNotEditable;
     }
 
     private void UpdateOrdersAndShowPopupIfNotEditable(object sender,NotifyCollectionChangedEventArgs e)
     {
-        if (!OrderHomeViewModel.IsEditable) return;
+        // TODO(remap): OrderHomeViewModel.IsEditable foi comentado
+        //if (!OrderHomeViewModel.IsEditable) return;
             
         Dispatcher.UIThread.Post(() =>
         {
@@ -117,8 +117,9 @@ public partial class OrderHomeView : UserControl
         OrderCardsPanel.Children.Clear();
         var ordersList = await OrderController.FindOrders();
         if (ordersList is null) return;
-        foreach (Orders order in ordersList)
-            OrderCardsPanel.Children.Add(_vm.OrderToCard(order));
+        // TODO(remap): OrderHomeViewModel.OrderToCard foi comentado
+        //foreach (Orders order in ordersList)
+        //    OrderCardsPanel.Children.Add(_vm.OrderToCard(order));
     }
 
     private async void UpdateOrders(OrderStatusEnum? orderStatus)
@@ -127,15 +128,15 @@ public partial class OrderHomeView : UserControl
 
         var searchOrders = await OrderCtrl.FindOrders((OrderStatusEnum)orderStatus);
         OrderCardsPanel.Children.Clear();
-        foreach (Orders order in searchOrders)
-            OrderCardsPanel.Children.Add(_vm.OrderToCard(order));
+        //foreach (Orders order in searchOrders)
+        //    OrderCardsPanel.Children.Add(_vm.OrderToCard(order));
     }
 
     private void UpdateOrders(IEnumerable<Orders> searchedList)
     {
         OrderCardsPanel.Children.Clear();
-        foreach (Orders order in searchedList)
-            OrderCardsPanel.Children.Add(_vm.OrderToCard(order));
+        //foreach (Orders order in searchedList)
+        //    OrderCardsPanel.Children.Add(_vm.OrderToCard(order));
     }
 
     private void AllOrders_OnClick(object sender, RoutedEventArgs e)
@@ -147,19 +148,19 @@ public partial class OrderHomeView : UserControl
     private void NewOrders_OnClick(object sender, RoutedEventArgs e)
     {
         toggleSelectedButton(sender as Button);
-        OrderSelected?.Invoke(OrderStatusEnum.New);
+        OrderSelected?.Invoke(OrderStatusEnum.NEW);
     }
 
     private void PreparingOrders_OnClick(object sender, RoutedEventArgs e)
     {
         toggleSelectedButton(sender as Button);
-        OrderSelected?.Invoke(OrderStatusEnum.Preparing);
+        OrderSelected?.Invoke(OrderStatusEnum.PREPARING);
     }
 
     private void ClosedOrders_OnClick(object sender, RoutedEventArgs e)
     {
         toggleSelectedButton(sender as Button);
-        OrderSelected?.Invoke(OrderStatusEnum.Closed);
+        OrderSelected?.Invoke(OrderStatusEnum.CLOSED);
     }
 
     private async void AddOrder_OnClick(object sender, RoutedEventArgs e)
@@ -169,22 +170,22 @@ public partial class OrderHomeView : UserControl
 
         try
         {
-            var newOrder = await manageOrdersView.GetOrder();
+            //var newOrder = await manageOrdersView.GetOrder();
 
-            if (newOrder.FoodsOrder.Count == 0)
-                throw new Exception("Lista de pratos pedidos está vazia!");
+            //if (newOrder.FoodsOrder.Count == 0)
+            //    throw new Exception("Lista de pratos pedidos está vazia!");
 
-            Dispatcher.UIThread.Post(() =>
-            {
+            //Dispatcher.UIThread.Post(() =>
+            //{
                 
-                var lastId = new string(newOrder.Id.TakeLast(4).ToArray());
-                AddPopup.IsOpen = true;
-                AddProdLabel.Content = "Novo Pedido Adicionado!";
-                ContentAddTextBlock.Text = $"Pedido de Id '#{lastId}' foi adicionado!";
-            }, DispatcherPriority.Background);
+            //    var lastId = new string(newOrder.Id.TakeLast(4).ToArray());
+            //    AddPopup.IsOpen = true;
+            //    AddProdLabel.Content = "Novo Pedido Adicionado!";
+            //    ContentAddTextBlock.Text = $"Pedido de Id '#{lastId}' foi adicionado!";
+            //}, DispatcherPriority.Background);
 
 
-            OrderCtrl.AddNewOrder(newOrder);
+            OrderCtrl.AddNewOrder(new Orders());
             if (_selectedButton.Name == "AllOrdersButton")
                 OrderSelected?.Invoke(null);
         }
@@ -216,11 +217,11 @@ public partial class OrderHomeView : UserControl
         }
 
         var tableNumber = int.TryParse(keyword, out int tbl);
-        IEnumerable<Orders> searchedList;
-        if (tableNumber)
-            searchedList = OrderCtrl.OrdersList.Where(o => o.TableNumber.ToString().Contains($"{tbl}"));
-        else
-            searchedList = OrderCtrl.OrdersList.Where(o => o.Id.ToLower().EndsWith(keyword.ToLower()));
+        IEnumerable<Orders> searchedList = new List<Orders>();
+        //if (tableNumber)
+        //    searchedList = OrderCtrl.OrdersList.Where(o => o.TableNumber.ToString().Contains($"{tbl}"));
+        //else
+        //    searchedList = OrderCtrl.OrdersList.Where(o => o.Id.ToLower().EndsWith(keyword.ToLower()));
 
         UpdateOrders(searchedList);
     }
@@ -247,7 +248,7 @@ public partial class OrderHomeView : UserControl
             ShowInCenter = true,
             SizeToContent = SizeToContent.WidthAndHeight,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            SystemDecorations = SystemDecorations.BorderOnly
+          SystemDecorations = SystemDecorations.BorderOnly
         });
         var result = await msgBox.ShowAsync().ConfigureAwait(false);
         if (result == ButtonResult.No) return;
@@ -255,7 +256,7 @@ public partial class OrderHomeView : UserControl
         Dispatcher.UIThread.Post(() =>
         {
             OrderCtrl.DeleteClosedOrders();
-            UpdateOrders(OrderStatusEnum.Closed);
+           // UpdateOrders(OrderStatusEnum.Closed);
         });
     }
 }

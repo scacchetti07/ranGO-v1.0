@@ -3,8 +3,6 @@ using Avalonia.ReactiveUI;
 using System;
 using Avalonia.Controls;
 using Avalonia.Svg.Skia;
-using MongoDB.Driver;
-using MongoDB.Bson;
 
 namespace Rango.App;
 

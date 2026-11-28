@@ -20,43 +20,43 @@ public partial class DashboardView : UserControl
     public DashboardView()
     {
         InitializeComponent();
-        InitMethods();
-        Database.DatabaseRestored += () =>
-        {
-            Dispatcher.UIThread.Post(InitMethods);
-            DeliverCurrentSupply(Database.SupplyList,null);
-            UpdateFoodCards(null,null);
-        };
+        //InitMethods();
+        //Database.DatabaseRestored += () =>
+        //{
+        //    Dispatcher.UIThread.Post(InitMethods);
+        //    DeliverCurrentSupply(Database.SupplyList,null);
+        //    UpdateFoodCards(null,null);
+        //};
     }
 
     private void InitMethods()
     {
-        Database.SupplyList.CollectionChanged += DeliverCurrentSupply;
+        //Database.SupplyList.CollectionChanged += DeliverCurrentSupply;
 
-        Database.FoodsMenuList.CollectionChanged += UpdateFoodCards;
+        //Database.FoodsMenuList.CollectionChanged += UpdateFoodCards;
         
-        if (Database.FoodsMenuList.Count == 0) return;
+        //if (Database.FoodsMenuList.Count == 0) return;
 
-        foreach (var foods in Database.FoodsMenuList.TakeLast(3))
-            FoodCardsStackPanel.Children.Add(new FoodDashboardCards { CurrentFood = foods});
+        //foreach (var foods in Database.FoodsMenuList.TakeLast(3))
+        //    FoodCardsStackPanel.Children.Add(new FoodDashboardCards { CurrentFood = foods});
     }
 
     private void DeliverCurrentSupply(object sender,NotifyCollectionChangedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            var newList = sender as ObservableCollection<Suppliers>;
-            CardSupplyDashboard.CurrentSupply = newList!.FirstOrDefault(s => s.InDeliver);
-        }, DispatcherPriority.Background);
+        //Dispatcher.UIThread.Post(() =>
+        //{
+        //    var newList = sender as ObservableCollection<Suppliers>;
+        //    CardSupplyDashboard.CurrentSupply = newList!.FirstOrDefault(s => s.InDeliver);
+        //}, DispatcherPriority.Background);
     }
 
     private void UpdateFoodCards(object sender,NotifyCollectionChangedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            FoodCardsStackPanel.Children.Clear();
-            foreach (var foods in Database.FoodsMenuList)
-                FoodCardsStackPanel.Children.Add(new FoodDashboardCards { CurrentFood = foods});
-        });
+        //Dispatcher.UIThread.Post(() =>
+        //{
+        //    FoodCardsStackPanel.Children.Clear();
+        //    foreach (var foods in Database.FoodsMenuList)
+        //        FoodCardsStackPanel.Children.Add(new FoodDashboardCards { CurrentFood = foods});
+        //});
     }
 }

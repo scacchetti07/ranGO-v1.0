@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using Rango.App.Controllers;
 using Rango.Business.Models;
 using Rango.App.ViewModels;
+using Rango.Business.Enums;
 
 namespace Rango.App.Views;
 
@@ -20,10 +21,10 @@ public partial class FoodMenuView : UserControl
 {
     private OrderHomeViewModel _vm => DataContext as OrderHomeViewModel;
 
-    private static readonly StyledProperty<ObservableCollection<Foods>> FoodsProperty =
-        AvaloniaProperty.Register<FoodMenuView, ObservableCollection<Foods>>(nameof(FoodMenuController));
+    private static readonly StyledProperty<ObservableCollection<Dishes>> FoodsProperty =
+        AvaloniaProperty.Register<FoodMenuView, ObservableCollection<Dishes>>(nameof(FoodMenuController));
 
-    public delegate void FoodAddedDelegate(Foods? food);
+    public delegate void FoodAddedDelegate(Dishes? food);
 
     public event FoodAddedDelegate FoodAdded;
 
@@ -33,16 +34,16 @@ public partial class FoodMenuView : UserControl
         UpdateFood();
         FoodsProperty.Changed.AddClassHandler<FoodMenuView>((_, _) => UpdateFood());
         InitMethods();
-        Database.DatabaseRestored += () =>
-        {
-            Dispatcher.UIThread.Post(InitMethods);
-            UpdateFood();
-        };    
+        //Database.DatabaseRestored += () =>
+        //{
+        //    Dispatcher.UIThread.Post(InitMethods);
+        //    UpdateFood();
+        //};    
     }
 
     private void InitMethods()
     {
-        Database.FoodsMenuList.CollectionChanged += ((_, _) => { UpdateFood(); });
+       // Database.FoodsMenuList.CollectionChanged += ((_, _) => { UpdateFood(); });
     }
 
     private async void UpdateFood()
@@ -52,8 +53,9 @@ public partial class FoodMenuView : UserControl
             FoodMenuCardsPanel.Children.Clear();
             var foodList = FoodMenuController.FindFoodMenu();
             if (foodList is null) return;
-            foreach (Foods food in foodList)
-                FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
+            // TODO(remap): OrderHomeViewModel.FoodToCard foi comentado
+            //foreach (Dishes food in foodList)
+            //    FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
         });
     }
 
@@ -65,18 +67,18 @@ public partial class FoodMenuView : UserControl
         FoodMenuCardsPanel.Children.Clear();
         Dispatcher.UIThread.Post(() =>
         {
-            foreach (Foods food in searchFood)
-                FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
+            //foreach (Dishes food in searchFood)
+            //    FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
         });
     }
 
-    private void UpdateFood(IEnumerable<Foods> searchedList)
+    private void UpdateFood(IEnumerable<Dishes> searchedList)
     {
         FoodMenuCardsPanel.Children.Clear();
         Dispatcher.UIThread.Post(() =>
         {
-            foreach (Foods food in searchedList)
-                FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
+            //foreach (Dishes food in searchedList)
+            //    FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
         });
     }
 
@@ -104,7 +106,8 @@ public partial class FoodMenuView : UserControl
             return;
         }
 
-        var searchedList = Database.FoodsMenuList.Where(f => f.FoodName.Contains(keyword));
+        //var searchedList = Database.FoodsMenuList.Where(f => f.FoodName.Contains(keyword));
+        var searchedList = new List<Dishes>();
         UpdateFood(searchedList);
     }
 
@@ -118,8 +121,7 @@ public partial class FoodMenuView : UserControl
             return;
         }
 
-        GetFoodType(((TopicsComboBox.SelectedItem as ComboBoxItem)!).Content!.ToString(),
-            out FoodTypesEnum? foodType);
+        GetFoodType((TopicsComboBox.SelectedItem as ComboBoxItem)!.Content!.ToString(), out FoodTypesEnum? foodType);
         UpdateFood(foodType);
     }
 

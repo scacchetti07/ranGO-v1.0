@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -25,6 +25,7 @@ using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 using Rango.App.Controllers;
+using Rango.Business.Services;
 using Key = Avalonia.Remote.Protocol.Input.Key;
 using SupplyCtrl = Rango.App.Controllers.SupplyController;
 
@@ -66,7 +67,9 @@ public partial class SupplyAddView : Window
             e.Handled = true;
         }, RoutingStrategies.Tunnel);
 
-        ProductsAutoCompleteBox.ItemsSource = Database.ProductsList.Select(p => p.Name);
+        // TODO(remap): Database não existe mais
+        //ProductsAutoCompleteBox.ItemsSource = Database.ProductsList.Select(p => p.Name);
+        ProductsAutoCompleteBox.ItemsSource = new List<string>();
 
         ProductsAutoCompleteBox.Loaded += (_, _) =>
         {
@@ -82,8 +85,10 @@ public partial class SupplyAddView : Window
         if (selectedSupply is null) return;
         AddButton.Content = "Editar";
 
-        List<Products> products = StorageController.FindProductsFromSupply(selectedSupply);
-        NameTextBox.Text = selectedSupply.Name;
+        List<Products> products = ProductsController.FindProductsFromSupply(selectedSupply);
+        // TODO(remap): Name -> DisplayName
+        //NameTextBox.Text = selectedSupply.Name;
+        NameTextBox.Text = selectedSupply.DisplayName;
         var editedCnpj = selectedSupply.Cnpj.Replace(".", "").Replace("-", "").Replace("/", "");
 
         CnpjMaskedTextBox.Text = editedCnpj;
@@ -98,11 +103,13 @@ public partial class SupplyAddView : Window
             ProductsAutoCompleteBox.ItemsSource = itemSource;
         }
 
-        DateLimitTextBox.Text = selectedSupply.DayLimit.ToString();
-        CepMaskedTextBox.Text = selectedSupply.Cep.Replace("-", "");
-        AddressTextBox.Text = selectedSupply.Adress;
+        DateLimitTextBox.Text = selectedSupply.Deadline.ToString();
+        // TODO(remap): Cep/Adress agora ficam em Addresses; Phone -> PhoneNumber
+        //CepMaskedTextBox.Text = selectedSupply.Cep.Replace("-", "");
+        //AddressTextBox.Text = selectedSupply.Adress;
         EmailTextBox.Text = selectedSupply.Email;
-        PhoneMaskedTextBox.Text = selectedSupply.Phone!.Replace(" ", "");
+        //PhoneMaskedTextBox.Text = selectedSupply.Phone!.Replace(" ", "");
+        PhoneMaskedTextBox.Text = selectedSupply.PhoneNumber?.Replace(" ", "");
     }
 
     private void PreviewTextChanged(object sender, TextInputEventArgs e)
@@ -161,22 +168,35 @@ public partial class SupplyAddView : Window
                 cnpj = CnpjMaskedTextBox.Text.Replace(',', '.');
 
 
-            Suppliers newSupply = new Supply(NameTextBox.Text, cnpj,
-                AutoCompleteSelectedProducts.Select(p => p.Id).ToList(), dateLimit,
-                CepMaskedTextBox.Text, AddressTextBox.Text, PhoneMaskedTextBox.Text, EmailTextBox.Text);
+            // TODO(remap): classe Supply e seu construtor não existem mais
+            //Suppliers newSupply = new Supply(NameTextBox.Text, cnpj,
+            //    AutoCompleteSelectedProducts.Select(p => p.Id).ToList(), dateLimit,
+            //    CepMaskedTextBox.Text, AddressTextBox.Text, PhoneMaskedTextBox.Text, EmailTextBox.Text);
+            Suppliers newSupply = new Suppliers
+            {
+                DisplayName = NameTextBox.Text,
+                Cnpj = cnpj,
+                Deadline = dateLimit,
+                PhoneNumber = PhoneMaskedTextBox.Text,
+                Email = EmailTextBox.Text
+            };
 
             var oldsupply = SupplyCtrl.FindSupplyByCnpj(newSupply.Cnpj);
             if (oldsupply is not null)
             {
-                newSupply.Id = oldsupply.Id;
+                // TODO(remap): Suppliers.Id agora tem "internal set"
+                //newSupply.Id = oldsupply.Id;
                 SupplyCtrl.UpdateSupply(newSupply);
                 SupplyAdded?.Invoke(newSupply);
                 return;
             }
 
-            if (await Suppliers.ValidarCEP(CepMaskedTextBox.Text) is null)
+            // TODO(remap): ValidarCEP/ConsultaCNPJ foram movidos para SuppliersService
+            //if (await Suppliers.ValidarCEP(CepMaskedTextBox.Text) is null)
+            if (await new SuppliersService().ValidarCEP(CepMaskedTextBox.Text) is null)
                 throw new Exception($"CEP informado é inválido e não existe.");
-            if (await Suppliers.ConsultaCNPJ(CnpjMaskedTextBox.Text) is null)
+            //if (await Suppliers.ConsultaCNPJ(CnpjMaskedTextBox.Text) is null)
+            if (await new SuppliersService().ConsultaCNPJ(CnpjMaskedTextBox.Text) is null)
                 throw new Exception($"CNPJ informado é inválido e não existe.");
             SupplyCtrl.AddNewSupply(newSupply);
             SupplyAdded?.Invoke(newSupply);
@@ -223,7 +243,8 @@ public partial class SupplyAddView : Window
         AutoCompleteSelectedProducts.Clear();
         TagContentStackPanel.Children.Clear();
 
-        ProductsAutoCompleteBox.ItemsSource = Database.ProductsList.Select(p => p.Name);
+        //ProductsAutoCompleteBox.ItemsSource = Database.ProductsList.Select(p => p.Name);
+        ProductsAutoCompleteBox.ItemsSource = new List<string>();
     }
 
     private void ClearTextBox()
@@ -250,7 +271,7 @@ public partial class SupplyAddView : Window
     {
         if (e.Key != Avalonia.Input.Key.Enter) return;
 
-        Products prod = StorageController.FindProductByNameAsync(ProductsAutoCompleteBox.Text);
+        Products prod = ProductsController.FindProductByNameAsync(ProductsAutoCompleteBox.Text);
         if (prod is null || AutoCompleteSelectedProducts.Any(p => p.Id == prod.Id)) return;
 
         AutoCompleteSelectedProducts.Add(prod);
@@ -292,7 +313,8 @@ public partial class SupplyAddView : Window
 
         if (keyword.Contains('_')) return;
 
-        var cepContent = await Suppliers.ValidarCEP(keyword);
+        //var cepContent = await Suppliers.ValidarCEP(keyword);
+        var cepContent = await new SuppliersService().ValidarCEP(keyword);
         if (cepContent is null) return;
 
         AddressTextBox.Text = $"{cepContent.logradouro} - {cepContent.localidade}";
@@ -305,7 +327,8 @@ public partial class SupplyAddView : Window
         if (keyword.Contains('_')) return;
         try
         {
-            var cnpjContent = await Suppliers.ConsultaCNPJ(keyword);
+            //var cnpjContent = await Suppliers.ConsultaCNPJ(keyword);
+            var cnpjContent = await new SuppliersService().ConsultaCNPJ(keyword);
             if (cnpjContent is null) return;
 
             NameTextBox.Text = cnpjContent?.fantasia;

@@ -10,7 +10,7 @@
              Height="180"
              Width="450"
              WindowStartupLocation = "CenterScreen"
-             ExtendClientAreaChromeHints = "NoChrome"
+             ExtendClientAreaChromeHints="NoChrome"
              ExtendClientAreaToDecorationsHint="True"
              CanResize = "False"
              ShowInTaskbar = "True"

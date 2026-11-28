@@ -9,13 +9,14 @@ public class SupplyViewModel : ViewModelBase
 {
     public static SupplyDataGrid SuppliesToDataGrid(Suppliers supply)
     {
-        List<Products> supplyProducts = StorageController.FindProductsFromSupply(supply);
-        var products = supplyProducts.Any()
-            ? supplyProducts.Take(2).Select(p => p.Name).Aggregate((sum, current) => sum + ", " + current)+"..."
-            : string.Empty;
-        
-        return new SupplyDataGrid(supply.Cnpj, supply.Name, supply.Phone, supply.Cep,
-            products, $"{supply.DayLimit} dias");
+        //List<Products> supplyProducts = ProductsController.FindProductsFromSupply(supply);
+        //var products = supplyProducts.Any()
+        //    ? supplyProducts.Take(2).Select(p => p.Name).Aggregate((sum, current) => sum + ", " + current)+"..."
+        //    : string.Empty;
+
+        //return new SupplyDataGrid(supply.Cnpj, supply.Name, supply.Phone, supply.Cep,
+        //    products, $"{supply.Deadline} dias");
+        return new SupplyDataGrid("", "", "", "", "", "");
     }
 }
 

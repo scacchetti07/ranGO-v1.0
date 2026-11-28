@@ -1,38 +1,31 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using Avalonia.Vulkan;
 using Rango.App.Controllers;
 using Rango.App.Extensions;
-using Rango.Business.Models;
-using StorageController = Rango.App.Controllers.StorageController;
+using ProductsController = Rango.App.Controllers.ProductsController;
 using Rango.App.ViewModels;
-using MongoDB.Driver.Core.Misc;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using Timer = System.Timers.Timer;
+using Rango.Business.Models;
 
 namespace Rango.App.Views;
 
 public partial class ProductAddView : Window
 {
-    public delegate void ProductAddedDelegate(Product? product);
+    public delegate void ProductAddedDelegate(Products? product);
     public event ProductAddedDelegate? ProductAdded;
     public RegisterMinMaxViewModel MinMaxViewModel => (MinMaxView.DataContext as RegisterMinMaxViewModel)!;
     
-    public ProductAddView(Product selectedProducts = null)
+    public ProductAddView(Products selectedProducts = null)
     {
         InitializeComponent();
         this.ResponsiveWindow();
@@ -51,23 +44,26 @@ public partial class ProductAddView : Window
         
             NameTextBox.Text = selectedProducts.Name;
             DescriptionTextBox.Text = selectedProducts.Description;
-            ValidityDatePicker.SelectedDate = selectedProducts.Validity;
+            // TODO(remap): Validity agora é DateOnly
+            //ValidityDatePicker.SelectedDate = selectedProducts.Validity;
+            ValidityDatePicker.SelectedDate = new DateTimeOffset(selectedProducts.Validity.ToDateTime(TimeOnly.MinValue));
         
             PriceTextBox.Text = selectedProducts.Price.ToString("f2").PadLeft(6, '_');
-            var item = UnitComboBox.Items.SingleOrDefault(u => (u as ComboBoxItem).Content.ToString() == selectedProducts.Unit);
-            UnitComboBox.SelectedIndex = UnitComboBox.Items.IndexOf(item);
+            // TODO(remap): Unit (string) foi substituído por Measure (MeasureUnity)
+            //var item = UnitComboBox.Items.SingleOrDefault(u => (u as ComboBoxItem).Content.ToString() == selectedProducts.Unit);
+            //UnitComboBox.SelectedIndex = UnitComboBox.Items.IndexOf(item);
         
             SupplyAutoCompleteBox.Text = supplyName;
             QuantityTextBox.Text = selectedProducts.Total.ToString();
         
-            MinMaxView.MinTextBox.Text = selectedProducts.Weekdays.Min.ToString();
-            MinMaxViewModel.WeekdaysMin = selectedProducts.Weekdays.Min;
-            MinMaxView.MaxTextBox.Text = selectedProducts.Weekdays.Max.ToString();
-            MinMaxViewModel.WeekdaysMax = selectedProducts.Weekdays.Max;
-            MinMaxViewModel.EventsMin = selectedProducts.Events.Min;
-            MinMaxViewModel.EventsMax = selectedProducts.Events.Max;
-            MinMaxViewModel.WeekendsMin = selectedProducts.Weekends.Min;
-            MinMaxViewModel.WeekendsMax = selectedProducts.Weekends.Max;
+            //MinMaxView.MinTextBox.Text = selectedProducts.Weekdays.Min.ToString();
+            //MinMaxViewModel.WeekdaysMin = selectedProducts.Weekdays.Min;
+            //MinMaxView.MaxTextBox.Text = selectedProducts.Weekdays.Max.ToString();
+            //MinMaxViewModel.WeekdaysMax = selectedProducts.Weekdays.Max;
+            //MinMaxViewModel.EventsMin = selectedProducts.Events.Min;
+            //MinMaxViewModel.EventsMax = selectedProducts.Events.Max;
+            //MinMaxViewModel.WeekendsMin = selectedProducts.Weekends.Min;
+            //MinMaxViewModel.WeekendsMax = selectedProducts.Weekends.Max;
 
             return;
         }
@@ -91,7 +87,9 @@ public partial class ProductAddView : Window
             e.Handled = true;
         }, RoutingStrategies.Tunnel);
 
-        SupplyAutoCompleteBox.ItemsSource = Database.SupplyList.Select(s => s.Name);
+        // TODO(remap): Database não existe mais
+        //SupplyAutoCompleteBox.ItemsSource = Database.SupplyList.Select(s => s.Name);
+        SupplyAutoCompleteBox.ItemsSource = new List<string>();
         
         SupplyAutoCompleteBox.Loaded += (_, _) =>
         {
@@ -127,25 +125,29 @@ public partial class ProductAddView : Window
 
             if (ValidityDatePicker.SelectedDate.Value < DateTimeOffset.Now)
                 throw new Exception($"A data inserida é inferior a data atual '{DateTime.Now}'!");
-            
-            var newproduct = new Product(gtinCode, NameTextBox.Text, Prodprice,
-                (UnitComboBox.SelectedItem as ComboBoxItem).Content.ToString(), ValidityDatePicker.SelectedDate.Value.DateTime.Date,
-                new Range<int>(MinMaxViewModel.WeekdaysMin, MinMaxViewModel.WeekdaysMax),
-                new Range<int>(MinMaxViewModel.WeekendsMin, MinMaxViewModel.WeekendsMax),
-                new Range<int>(MinMaxViewModel.EventsMin, MinMaxViewModel.EventsMax), DescriptionTextBox.Text, total);
-            
-            var oldProductId = StorageController.FindProduct(newproduct.Gtin);
+
+            //var newproduct = new Product(gtinCode, NameTextBox.Text, Prodprice,
+            //    (UnitComboBox.SelectedItem as ComboBoxItem).Content.ToString(), ValidityDatePicker.SelectedDate.Value.DateTime.Date,
+            //    new Range<int>(MinMaxViewModel.WeekdaysMin, MinMaxViewModel.WeekdaysMax),
+            //    new Range<int>(MinMaxViewModel.WeekendsMin, MinMaxViewModel.WeekendsMax),
+            //    new Range<int>(MinMaxViewModel.EventsMin, MinMaxViewModel.EventsMax), DescriptionTextBox.Text, total);
+
+
+            var newproduct = new Products();
+
+            var oldProductId = ProductsController.FindProduct(newproduct.Gtin);
             if (oldProductId is not null && AddButton.Content == "Editar")
             {
-                newproduct.Id = oldProductId.Id;
-                StorageController.UpdateStorage(newproduct, SupplyAutoCompleteBox.Text);
+                // TODO(remap): Products.Id agora tem "internal set"
+                //newproduct.Id = oldProductId.Id;
+                ProductsController.UpdateStorage(newproduct, SupplyAutoCompleteBox.Text);
                 ProductAdded?.Invoke(newproduct);
                 return;
             }
             
             if (oldProductId is not null)
                 throw new Exception("Código GTIN digitado já existe no sistema!");
-            StorageController.AddProduct(newproduct,SupplyAutoCompleteBox.Text);
+            ProductsController.AddProduct(newproduct,SupplyAutoCompleteBox.Text);
             ProductAdded?.Invoke(newproduct);
             Close();
         }
@@ -161,7 +163,7 @@ public partial class ProductAddView : Window
                 ShowInCenter = true,
                 SizeToContent = SizeToContent.WidthAndHeight,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                SystemDecorations = SystemDecorations.BorderOnly
+               SystemDecorations = SystemDecorations.BorderOnly
             });
             await errorMsgBox.ShowAsync();
         }
@@ -188,7 +190,7 @@ public partial class ProductAddView : Window
                 ShowInCenter = true,
                 SizeToContent = SizeToContent.WidthAndHeight,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                SystemDecorations = SystemDecorations.BorderOnly
+               SystemDecorations = SystemDecorations.BorderOnly
             });
             var result = await checkMsgBox.ShowAsync();
             if (result == ButtonResult.Yes) Close();

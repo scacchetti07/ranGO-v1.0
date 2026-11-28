@@ -1,6 +1,11 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarketProject", "MarketProject\MarketProject.csproj", "{8F775F2F-D8A5-401F-AE27-DBA60814B69B}"
+# Visual Studio Version 18
+VisualStudioVersion = 18.11.12315.225 stable
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Rango.App", "MarketProject\Rango.App.csproj", "{8F775F2F-D8A5-401F-AE27-DBA60814B69B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Rango.Business", "Rango.Business\Rango.Business.csproj", "{8AFF3C29-BC9A-4551-9D4D-2AEFF464DC3A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -12,5 +17,15 @@ Global
 		{8F775F2F-D8A5-401F-AE27-DBA60814B69B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8F775F2F-D8A5-401F-AE27-DBA60814B69B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8F775F2F-D8A5-401F-AE27-DBA60814B69B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8AFF3C29-BC9A-4551-9D4D-2AEFF464DC3A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8AFF3C29-BC9A-4551-9D4D-2AEFF464DC3A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8AFF3C29-BC9A-4551-9D4D-2AEFF464DC3A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8AFF3C29-BC9A-4551-9D4D-2AEFF464DC3A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {86DF5490-239A-4E60-BA1C-1296F9B860B2}
 	EndGlobalSection
 EndGlobal

@@ -12,6 +12,7 @@ using Rango.App.Views;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
+using Rango.Business.Enums;
 
 namespace Rango.App.Controls;
 
@@ -86,15 +87,15 @@ public partial class OrderCards : UserControl
 
         switch (OrderStatus)
         {
-            case OrderStatusEnum.New:
+            case OrderStatusEnum.NEW:
                 OrderStatusButton.Background = Brush.Parse("#D87249");
                 ButtonIconSvg.Path = "/Assets/Icons/SVG/IconCooking.svg";
                 break;
-            case OrderStatusEnum.Preparing:
+            case OrderStatusEnum.PREPARING:
                 OrderStatusButton.Background = Brush.Parse("#6EA759");
                 ButtonIconSvg.Path = "/Assets/Icons/SVG/IconCheck.svg";
                 break;
-            case OrderStatusEnum.Closed:
+            case OrderStatusEnum.CLOSED:
                 OrderStatusButton.IsVisible = false;
                 break;
         }
@@ -120,7 +121,7 @@ public partial class OrderCards : UserControl
         //Border border;
         switch (statusEnum)
         {
-            case OrderStatusEnum.New:
+            case OrderStatusEnum.NEW:
                 textBlock = new TextBlock()
                     { Text = "Novo", Foreground = Brush.Parse("#351C12"), };
                 return new Border()
@@ -130,7 +131,7 @@ public partial class OrderCards : UserControl
                     BorderBrush = Brush.Parse("#D87249"),
                     Classes = { "OrderStatusTag" }
                 };
-            case OrderStatusEnum.Preparing:
+            case OrderStatusEnum.PREPARING:
                 textBlock = new TextBlock()
                     { Text = "Preparando", Foreground = Brush.Parse("#3C3119"), };
                 return new Border()
@@ -140,7 +141,7 @@ public partial class OrderCards : UserControl
                     BorderBrush = Brush.Parse("#DCB861"),
                     Classes = { "OrderStatusTag" }
                 };
-            case OrderStatusEnum.Closed:
+            case OrderStatusEnum.CLOSED:
                 textBlock = new TextBlock()
                     { Text = "Fechado", Foreground = Brush.Parse("#203817"), };
                 return new Border
@@ -169,16 +170,16 @@ public partial class OrderCards : UserControl
 
     private void OrderStatus_OnClick(object sender, RoutedEventArgs e)
     {
-        var orderStatus = OrderStatusEnum.Preparing;
+        var orderStatus = OrderStatusEnum.PREPARING;
         switch (OrderStatus)
         {
-            case OrderStatusEnum.New:
-                orderStatus = OrderStatusEnum.Preparing;
+            case OrderStatusEnum.NEW:
+                orderStatus = OrderStatusEnum.PREPARING;
                 OrderStatusButton.Background = Brush.Parse("#6EA759");
                 ButtonIconSvg.Path = "/Assets/Icons/SVG/IconCheck.svg";
                 break;
-            case OrderStatusEnum.Preparing:
-                orderStatus = OrderStatusEnum.Closed;
+            case OrderStatusEnum.PREPARING:
+                orderStatus = OrderStatusEnum.CLOSED;
                 OrderStatusButton.IsVisible = false;
                 break;
         }
@@ -186,9 +187,9 @@ public partial class OrderCards : UserControl
         Dispatcher.UIThread.Post(() =>
         {
            // var actualOrder = OrderController.OrdersList.FirstOrDefault(o => o.Id.Contains(Id[1..]));
-            if (actualOrder is null) return;
+            //if (actualOrder is null) return;
 
-            OrderStatus = actualOrder.OrderStatus = orderStatus;
+            //OrderStatus = actualOrder.OrderStatus = orderStatus;
            // OrderController.EditOrder(actualOrder);
         }, DispatcherPriority.Background);
     }

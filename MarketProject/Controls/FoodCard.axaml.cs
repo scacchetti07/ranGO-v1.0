@@ -12,7 +12,7 @@ using Avalonia.Platform;
 using Avalonia.Threading;
 using DynamicData;
 using Rango.App.Controllers;
-using Rango.App.Models;
+using Rango.Business.Models;
 using Rango.App.Views;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
@@ -109,36 +109,36 @@ public partial class FoodCard : UserControl
 
     private async void DeleteFoodButton_OnClick(object sender, RoutedEventArgs e)
     {
-        var selectedFood = await FoodMenuController.FindFoodMenuByNameAsync(FoodNameLabel.Content!.ToString())
-            .ConfigureAwait(false);
+        //var selectedFood = await FoodMenuController.FindFoodMenuByNameAsync(FoodNameLabel.Content!.ToString())
+        //    .ConfigureAwait(false);
 
-        Dispatcher.UIThread.Post(async () =>
-        {
-            var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-            {
-                ContentHeader = "Excluir prato do cardápio",
-                ContentMessage =
-                    $"Você realmente deseja excluir \"{selectedFood.FoodName}\" do cardápio em definitivo?",
-                ButtonDefinitions = ButtonEnum.YesNo,
-                Icon = Icon.Warning,
-                CanResize = false,
-                ShowInCenter = true,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                SystemDecorations = SystemDecorations.BorderOnly
-            });
-            var result = await msgBox.ShowAsync().ConfigureAwait(false);
-            if (result == ButtonResult.No) return;
+        //Dispatcher.UIThread.Post(async () =>
+        //{
+        //    var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
+        //    {
+        //        ContentHeader = "Excluir prato do cardápio",
+        //        ContentMessage =
+        //            $"Você realmente deseja excluir \"{selectedFood.Name}\" do cardápio em definitivo?",
+        //        ButtonDefinitions = ButtonEnum.YesNo,
+        //        Icon = Icon.Warning,
+        //        CanResize = false,
+        //        ShowInCenter = true,
+        //        SizeToContent = SizeToContent.WidthAndHeight,
+        //        WindowStartupLocation = WindowStartupLocation.CenterScreen,
+        //       // SystemDecorations = SystemDecorations.BorderOnly
+        //    });
+        //    var result = await msgBox.ShowAsync().ConfigureAwait(false);
+        //    if (result == ButtonResult.No) return;
 
-            var orders = Database.OrdersList.Where(o => o.FoodsOrder.Contains(selectedFood.Id));
-            foreach (var ord in orders)
-            {
-                ord!.FoodsOrder.Remove(selectedFood.Id);
-                OrderController.EditOrder(ord);  
-            }
-            FoodMenuController.DeleteFoodMenu(selectedFood);
-            File.Delete(selectedFood.FoodPhotoPath);
-            Database.FoodsMenuList.Remove(selectedFood);
-        });
+        //    var orders = Database.OrdersList.Where(o => o.FoodsOrder.Contains(selectedFood.Id));
+        //    foreach (var ord in orders)
+        //    {
+        //        ord!.FoodsOrder.Remove(selectedFood.Id);
+        //        OrderController.EditOrder(ord);  
+        //    }
+        //    FoodMenuController.DeleteFoodMenu(selectedFood);
+        //    File.Delete(selectedFood.FoodPhotoPath);
+        //    Database.FoodsMenuList.Remove(selectedFood);
+        //});
     }
 }

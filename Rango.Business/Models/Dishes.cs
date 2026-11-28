@@ -5,13 +5,21 @@ namespace Rango.Business.Models;
 
 public class Dishes
 {
-
     public Guid Id { get; set; }
-    public string FoodName { get; set; }
-    public double FoodPrice { get; set; }
-    public List<string> ListOfIngredients { get; set; }
-    public string FoodDescription { get; set; }
-    public FoodTypesEnum? FoodTypes { get; set; }
-    public string FoodPhotoPath { get; set; }
-    
+    public string? Name { get; set; }
+    public decimal Price { get; set; }
+    public string? Description { get; set; }
+    public Categories? Category { get; set; }
+    public string? PhotoUrl { get; set; }
+    public Menus? Menu { get; set; }
+    public bool IsAvailable { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; } 
+    public List<Orders>? Orders { get; set; }
+
+    public Dishes()
+    {
+        Id = Guid.NewGuid();
+        IsAvailable = true;
+    }
 }

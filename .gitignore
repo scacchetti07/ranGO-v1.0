@@ -10,7 +10,7 @@
 *.user
 *.sln.docstates
 .vs/
-.env
+appsettings.Development.json
 
 # Build results
 

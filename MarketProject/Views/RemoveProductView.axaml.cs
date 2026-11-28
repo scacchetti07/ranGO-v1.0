@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Metadata.Ecma335;
@@ -7,15 +7,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using Rango.App.Extensions;
 using Rango.Business.Models;
-using MongoDB.Driver;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using StorageCtrl = Rango.App.Controllers.StorageController;
+using StorageCtrl = Rango.App.Controllers.ProductsController;
 
 namespace Rango.App.Views;
 
@@ -29,7 +26,7 @@ public partial class RemoveProductView : Window
         RemoveTextBox.AddHandler(TextBox.TextInputEvent, PreviewTextChanged, RoutingStrategies.Tunnel);
         GtinIdTextBox.AddHandler(TextBox.TextInputEvent, PreviewTextChanged, RoutingStrategies.Tunnel);
 
-        ProductNameTextBox.ItemsSource = Database.ProductsList.Select(p => p.Name);
+      //  ProductNameTextBox.ItemsSource = Database.ProductsList.Select(p => p.Name);
     }
 
     private void PreviewTextChanged(object sender, TextInputEventArgs e)

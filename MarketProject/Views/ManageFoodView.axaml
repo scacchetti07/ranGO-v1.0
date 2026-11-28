@@ -9,7 +9,7 @@
         x:DataType="vm:ManageFoodViewModel"
         FontFamily="{StaticResource FilsonPro}"
         WindowStartupLocation = "CenterScreen"
-        ExtendClientAreaChromeHints= "NoChrome"
+        ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaToDecorationsHint = "True"
         CanResize = "False"
         ShowInTaskbar = "False"

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using Avalonia;
 using Rango.Business.Models;
@@ -20,7 +20,7 @@ using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 using ReactiveUI;
-using StorageCtrl = Rango.App.Controllers.StorageController;
+using StorageCtrl = Rango.App.Controllers.ProductsController;
 
 namespace Rango.App.Views;
 
@@ -31,31 +31,33 @@ public partial class StorageView : UserControl
     public StorageView()
     {
         InitializeComponent();
-        ProductsDataGrid.ItemsSource = Database.ProductsList.Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
+        // TODO(remap): Database e MinMaxOptions não existem mais
+        //ProductsDataGrid.ItemsSource = Database.ProductsList.Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
+        ProductsDataGrid.ItemsSource = new List<ProductDataGrid>();
         InitMethods();
-        Database.DatabaseRestored += () =>
-        {
-            Dispatcher.UIThread.Post(InitMethods);
-            UpdateProductsDatagrid(null,null);
-        };
+        //Database.DatabaseRestored += () =>
+        //{
+        //    Dispatcher.UIThread.Post(InitMethods);
+        //    UpdateProductsDatagrid(null,null);
+        //};
     }
 
     private void InitMethods()
     {
         // Resolução do Erro: Call Invalid Thread
-        Database.ProductsList.CollectionChanged += UpdateProductsDatagrid;
-        Database.SupplyList.CollectionChanged += UpdateProductsDatagrid;
+        //Database.ProductsList.CollectionChanged += UpdateProductsDatagrid;
+        //Database.SupplyList.CollectionChanged += UpdateProductsDatagrid;
     }
 
     private void UpdateProductsDatagrid(object sender, NotifyCollectionChangedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            ProductsDataGrid.ClearValue(DataGrid.ItemsSourceProperty);
-            IEnumerable<Products> list = (sender as ObservableCollection<Products>) ?? (IEnumerable<Products>)Database.ProductsList.ToList();
-            ProductsDataGrid.ItemsSource = list
-                .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
-        }, DispatcherPriority.Background);
+        //Dispatcher.UIThread.Post(() =>
+        //{
+        //    ProductsDataGrid.ClearValue(DataGrid.ItemsSourceProperty);
+        //    IEnumerable<Products> list = (sender as ObservableCollection<Products>) ?? (IEnumerable<Products>)Database.ProductsList.ToList();
+        //    ProductsDataGrid.ItemsSource = list
+        //        .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
+        //}, DispatcherPriority.Background);
     }
     
     private async void RegisterProductButton(object sender, RoutedEventArgs e)
@@ -91,9 +93,9 @@ public partial class StorageView : UserControl
     {
         if (ProductsDataGrid == null) return;
         
-        ProductsDataGrid.ClearValue(DataGrid.ItemsSourceProperty);
-        ProductsDataGrid.ItemsSource = Database.ProductsList
-            .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex)); 
+        //ProductsDataGrid.ClearValue(DataGrid.ItemsSourceProperty);
+        //ProductsDataGrid.ItemsSource = Database.ProductsList
+        //    .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex)); 
     }
 
     private async void RemoveProductButton(object sender, RoutedEventArgs e)
@@ -179,21 +181,22 @@ public partial class StorageView : UserControl
 
     private void SearchTextBox_OnTextChanged(object sender, TextChangedEventArgs e)
     {
-        var keyword = SearchTextBox.Text;
-        if (keyword.Length < 1)
-        {
-            ProductsDataGrid.ItemsSource = Database.ProductsList!
-                .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
-            return;
-        }
-        
-        var checkGtin = long.TryParse(keyword, out long gtin);
-        IEnumerable<Products> searchedList;
-        if (checkGtin)
-            searchedList = Database.ProductsList.Where(p => p.Gtin.ToString().Contains($"{gtin}"));
-        else
-            searchedList = Database.ProductsList.Where(p => p.Name.ToLower().Contains(keyword.ToLower()));
-            
-        ProductsDataGrid.ItemsSource = searchedList!.Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
+        // TODO(remap): Database e MinMaxOptions não existem mais
+        //var keyword = SearchTextBox.Text;
+        //if (keyword.Length < 1)
+        //{
+        //    ProductsDataGrid.ItemsSource = Database.ProductsList!
+        //        .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
+        //    return;
+        //}
+        //
+        //var checkGtin = long.TryParse(keyword, out long gtin);
+        //IEnumerable<Products> searchedList;
+        //if (checkGtin)
+        //    searchedList = Database.ProductsList.Where(p => p.Gtin.ToString().Contains($"{gtin}"));
+        //else
+        //    searchedList = Database.ProductsList.Where(p => p.Name.ToLower().Contains(keyword.ToLower()));
+        //    
+        //ProductsDataGrid.ItemsSource = searchedList!.Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
     }
 }

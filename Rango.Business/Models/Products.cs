@@ -1,20 +1,27 @@
-using System;
 using Newtonsoft.Json;
-using Rango.Business.ValueObjects;
+using Rango.Business.Enums;
 
 namespace Rango.Business.Models;
 
 public class Products
 {
     public Guid Id { get; internal set; }
-    public long Gtin { get; set; }
-    public string Measure { get; set; }
-    public double Price { get; set; }
+    public string? Gtin { get; set; }
+    public string? Name { get; set; }
     public string? Description { get; set; }
-    public string Name { get; set; }
-    public int Total { get; set; }
-    public DateTime Validity { get; set; }
-    public ProductLimits? Weekdays { get; set; }
-    public ProductLimits? Weekends { get; set; }
-    public ProductLimits? Events { get; set; }
+    public decimal Price { get; set; }
+    public MeasureUnity Measure { get; set; }
+    public DateOnly Validity { get; set; }
+    public double Total { get; set; }
+    public double IsDeleted { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+
+    [JsonIgnore]
+    public Restaurants? Restaurant { get; set; }
+
+    public Products()
+    {
+        Id = Guid.NewGuid();
+    }
 }
