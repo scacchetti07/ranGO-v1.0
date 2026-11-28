@@ -11,7 +11,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 // Imported by Milksove Project
 public partial class AnimatedPopup : UserControl

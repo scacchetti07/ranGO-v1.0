@@ -7,22 +7,15 @@ using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using MarketProject.ViewModels;
-using MarketProject.Views;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
 using Newtonsoft.Json;
 using System.Net.Http.Headers;
 using System.Reflection;
-using ReactiveUI;
 
-namespace MarketProject.Models;
+namespace Rango.Business.Models;
 
-public class Supply
+public class Suppliers
 {
-    [BsonId]
-    [BsonRepresentation(BsonType.ObjectId)]
-    public string Id { get; internal set; }
+    public Guid Id { get; internal set; }
     public string Name { get; set; }
     public string Cnpj { get; private set; }
     public List<string> Products { get; private set; }
@@ -33,36 +26,7 @@ public class Supply
     public string? Email { get; private set; }
     public bool InDeliver { get; set; }
 
-    [JsonConstructor]
-    public Supply(string id, string name, string cnpj, List<string> products, int dayLimit, string cep, string adress,
-        string phone,
-        string email)
-    {
-        Id = id;
-        Name = name;
-        Cnpj = cnpj;
-        DayLimit = dayLimit;
-        Products = products;
-        Cep = cep;
-        Adress = adress;
-        Phone = phone;
-        Email = email;
-    }
-    public Supply(string name, string cnpj, List<string> products, int dayLimit, string cep, string adress,
-        string phone,
-        string email)
-    {
-        Name = name;
-        Cnpj = cnpj;
-        DayLimit = dayLimit;
-        Products = products;
-        Cep = cep;
-        Adress = adress;
-        Phone = phone;
-        Email = email;
-    }
 
-    
     public static async Task<dynamic> ValidarCEP(string cep)
     {
         // Remove o hífen do CEP, se existir

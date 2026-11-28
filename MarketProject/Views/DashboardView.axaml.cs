@@ -8,12 +8,12 @@ using Avalonia.Data;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using DynamicData;
-using MarketProject.Controllers;
-using MarketProject.Controls;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Rango.App.Controllers;
+using Rango.App.Controls;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class DashboardView : UserControl
 {
@@ -45,7 +45,7 @@ public partial class DashboardView : UserControl
     {
         Dispatcher.UIThread.Post(() =>
         {
-            var newList = sender as ObservableCollection<Supply>;
+            var newList = sender as ObservableCollection<Suppliers>;
             CardSupplyDashboard.CurrentSupply = newList!.FirstOrDefault(s => s.InDeliver);
         }, DispatcherPriority.Background);
     }

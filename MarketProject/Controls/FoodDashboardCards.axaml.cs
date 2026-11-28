@@ -9,17 +9,17 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.Views;
+using Rango.Business.Models;
+using Rango.App.Views;
+using Rango.App.Controllers;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 public partial class FoodDashboardCards : UserControl
 {
-    public static readonly StyledProperty<Foods> CurrentFoodProperty =
-        AvaloniaProperty.Register<FoodDashboardCards, Foods>(nameof(CurrentFood));
-    public Foods CurrentFood
+    public static readonly StyledProperty<Dishes> CurrentFoodProperty =
+        AvaloniaProperty.Register<FoodDashboardCards, Dishes>(nameof(CurrentFood));
+    public Dishes CurrentFood
     {
         get => GetValue(CurrentFoodProperty);
         set => SetValue(CurrentFoodProperty, value);
@@ -40,7 +40,7 @@ public partial class FoodDashboardCards : UserControl
         {
             var newImageBrush = CurrentFood.FoodPhotoPath is null
                 ? new ImageBrush(
-                    new Bitmap(AssetLoader.Open(new Uri("avares://MarketProject/Assets/DefaultFoodBackground.jpg"))))
+                    new Bitmap(AssetLoader.Open(new Uri("avares://Rango.App/Assets/DefaultFoodBackground.jpg"))))
                 : new ImageBrush(new Bitmap(CurrentFood.FoodPhotoPath));
             
             newImageBrush.Stretch = Stretch.UniformToFill;
@@ -49,7 +49,7 @@ public partial class FoodDashboardCards : UserControl
         catch (FileNotFoundException)
         {
             FoodImageBorder.Background =  new ImageBrush(
-                new Bitmap(AssetLoader.Open(new Uri("avares://MarketProject/Assets/DefaultFoodDashboard_bg.jpg"))))
+                new Bitmap(AssetLoader.Open(new Uri("avares://Rango.App/Assets/DefaultFoodDashboard_bg.jpg"))))
             {
                 Stretch = Stretch.UniformToFill
             };

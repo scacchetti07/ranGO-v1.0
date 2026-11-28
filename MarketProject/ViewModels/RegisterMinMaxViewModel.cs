@@ -5,11 +5,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
-using MarketProject.Models;
+using Rango.Business.Models;
 using ReactiveUI;
 using Tmds.DBus.Protocol;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
 public class RegisterMinMaxViewModel : ViewModelBase
 {

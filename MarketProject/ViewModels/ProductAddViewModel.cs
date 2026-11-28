@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using Avalonia.Interactivity;
-using MarketProject.Controllers;
-using MarketProject.Models;
+using Rango.App.Controllers;
+using Rango.Business.Models;
 using ReactiveUI;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
 public class ProductAddViewModel : ViewModelBase
 {

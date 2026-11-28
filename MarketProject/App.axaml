@@ -1,9 +1,9 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="MarketProject.App"
+             x:Class="Rango.App.App"
              x:DataType="vm:OptionsViewModel"
-             xmlns:vm="using:MarketProject.ViewModels"
-             xmlns:local="using:MarketProject"
+             xmlns:vm="using:Rango.App.ViewModels"
+             xmlns:local="using:Rango.App"
              RequestedThemeVariant="Dark">
     <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
@@ -40,6 +40,6 @@
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
     </Application.Styles>
     <Application.Resources>
-        <FontFamily x:Key="FilsonPro">avares://MarketProject/Assets/Fonts#Filson Pro</FontFamily>
+        <FontFamily x:Key="FilsonPro">avares://Rango.App/Assets/Fonts#Filson Pro</FontFamily>
     </Application.Resources>
 </Application>

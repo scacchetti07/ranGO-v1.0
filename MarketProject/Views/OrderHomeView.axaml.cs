@@ -15,19 +15,19 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DynamicData;
-using MarketProject.Controllers;
-using MarketProject.Controls;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Rango.App.Controllers;
+using Rango.App.Controls;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
 using MongoDB.Driver;
 using MongoDB.Driver.Linq;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 using ReactiveUI;
-using OrderCtrl = MarketProject.Controllers.OrderController;
+using OrderCtrl = Rango.App.Controllers.OrderController;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class OrderHomeView : UserControl
 {

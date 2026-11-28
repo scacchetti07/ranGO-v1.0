@@ -8,10 +8,10 @@ using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
-using MarketProject.ViewModels;
+using Rango.App.ViewModels;
 using System.Diagnostics;
 using System.Globalization;
-using db = MarketProject.Models.Database;
+using db = Rango.Business.Models.Database;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -20,9 +20,9 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using DynamicData;
 using ExCSS;
-using MarketProject.Controllers;
-using MarketProject.Controls;
-using MarketProject.Models;
+using Rango.App.Controllers;
+using Rango.App.Controls;
+using Rango.Business.Models;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using MsBox.Avalonia;
@@ -34,7 +34,7 @@ using Timer = System.Timers.Timer;
 using VerticalAlignment = Avalonia.Layout.VerticalAlignment;
 
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class OptionsView : UserControl
 {
@@ -90,19 +90,19 @@ public partial class OptionsView : UserControl
                 switch (file)
                 {
                     case "supplys.json":
-                        var supplies = JsonConvert.DeserializeObject<List<Supply>>(contentJson);
+                        var supplies = JsonConvert.DeserializeObject<List<Suppliers>>(contentJson);
                         db.SupplyList.Clear();
                         await db.DropDatabase(DbType.Supply);
                         await db.CreateNewCollectionIntoDatabase(DbType.Supply);
-                        db.SupplyList = new ObservableCollection<Supply>(supplies);
+                        db.SupplyList = new ObservableCollection<Suppliers>(supplies);
                         await db.AddDataIntoDatabase(supplies);
                         break;
                     case "products.json":
-                        var products = JsonConvert.DeserializeObject<List<Product>>(contentJson);
+                        var products = JsonConvert.DeserializeObject<List<Products>>(contentJson);
                         db.ProductsList.Clear();
                         await db.DropDatabase(DbType.Products);
                         await db.CreateNewCollectionIntoDatabase(DbType.Products);
-                        db.ProductsList = new ObservableCollection<Product>(products);
+                        db.ProductsList = new ObservableCollection<Products>(products);
                         await db.AddDataIntoDatabase(products);
                         break;
                     case "orders.json":
@@ -114,11 +114,11 @@ public partial class OptionsView : UserControl
                         await db.AddDataIntoDatabase(ordersList);
                         break;
                     case "foodMenu.json":
-                        var foodsList = JsonConvert.DeserializeObject<List<Foods>>(contentJson);
+                        var foodsList = JsonConvert.DeserializeObject<List<Dishes>>(contentJson);
                         db.FoodsMenuList.Clear();
                         await db.DropDatabase(DbType.FoodMenu);
                         await db.CreateNewCollectionIntoDatabase(DbType.FoodMenu);
-                        db.FoodsMenuList = new ObservableCollection<Foods>(foodsList);
+                        db.FoodsMenuList = new ObservableCollection<Dishes>(foodsList);
                         await db.AddDataIntoDatabase(foodsList);
                         break;
                 }

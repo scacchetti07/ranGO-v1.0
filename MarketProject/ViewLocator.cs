@@ -1,9 +1,9 @@
 using System;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using MarketProject.ViewModels;
+using Rango.App.ViewModels;
 
-namespace MarketProject;
+namespace Rango.App;
 
 public class ViewLocator : IDataTemplate
 {

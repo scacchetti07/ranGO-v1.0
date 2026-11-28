@@ -9,23 +9,23 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.Controls;
-using MarketProject.Extensions;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Rango.App.Controllers;
+using Rango.App.Controls;
+using Rango.App.Extensions;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class ManageOrdersView : Window
 {
     public async Task<Orders> GetOrder() => await _task.Task;
 
     private TaskCompletionSource<Orders> _task = new();
-    public List<Foods> AutoCompleteSelectedFoodsList { get; } = [];
+    public List<Dishes> AutoCompleteSelectedFoodsList { get; } = [];
 
     private string _editUserId;
     private OrderHomeViewModel _vm => DataContext as OrderHomeViewModel;
@@ -81,7 +81,7 @@ public partial class ManageOrdersView : Window
         TableNumberTextBox.Text = selectedOrders.TableNumber.ToString();
         WaiterNameTextBox.Text = selectedOrders.WaiterName;
         _vm.OrderStatus = selectedOrders.OrderStatus;
-        List<Foods> foods = (await FoodMenuController.FindFoodsByOrders(selectedOrders.FoodsOrder)).ToList();
+        List<Dishes> foods = (await FoodMenuController.FindFoodsByOrders(selectedOrders.FoodsOrder)).ToList();
         foreach (var food in foods)
         {
             AutoCompleteSelectedFoodsList.Add(food);
@@ -182,7 +182,7 @@ public partial class ManageOrdersView : Window
     {
         if (e.Key != Key.Enter) return; 
 
-        Foods food = await FoodMenuController.FindFoodMenuByNameAsync(FoodsAutoCompleteBox.Text);
+        Dishes food = await FoodMenuController.FindFoodMenuByNameAsync(FoodsAutoCompleteBox.Text);
         if (food is null || AutoCompleteSelectedFoodsList.Any(p => p.Id == food.Id)) return;
 
         AutoCompleteSelectedFoodsList.Add(food);
@@ -194,7 +194,7 @@ public partial class ManageOrdersView : Window
         TagContentStackPanel.Children.Add(GenereteAutoCompleteTag(food));
     }
 
-    public Border GenereteAutoCompleteTag(Foods food)
+    public Border GenereteAutoCompleteTag(Dishes food)
     {
         Label label = new() { Content = food.FoodName };
         Image image = new();

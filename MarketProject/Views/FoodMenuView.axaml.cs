@@ -10,11 +10,11 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Rango.App.Controllers;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class FoodMenuView : UserControl
 {

@@ -11,14 +11,14 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using DynamicData;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.Views;
+using Rango.App.Controllers;
+using Rango.App.Models;
+using Rango.App.Views;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 public partial class FoodCard : UserControl
 {
@@ -77,7 +77,7 @@ public partial class FoodCard : UserControl
         {
             var newImageBrush = FoodPicturePath is null
                 ? new ImageBrush(
-                    new Bitmap(AssetLoader.Open(new Uri("avares://MarketProject/Assets/DefaultFoodBackground.jpg"))))
+                    new Bitmap(AssetLoader.Open(new Uri("avares://Rango.App/Assets/DefaultFoodBackground.jpg"))))
                 : new ImageBrush(new Bitmap(FoodPicturePath));
 
             newImageBrush.Stretch = Stretch.UniformToFill;
@@ -86,7 +86,7 @@ public partial class FoodCard : UserControl
         catch (FileNotFoundException)
         {
             FoodPictureImageBrush.Background = new ImageBrush(
-                new Bitmap(AssetLoader.Open(new Uri("avares://MarketProject/Assets/DefaultFoodBackground.jpg"))))
+                new Bitmap(AssetLoader.Open(new Uri("avares://Rango.App/Assets/DefaultFoodBackground.jpg"))))
             {
                 Stretch = Stretch.UniformToFill
             };

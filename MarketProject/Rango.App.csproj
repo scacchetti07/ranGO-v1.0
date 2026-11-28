@@ -40,4 +40,8 @@
       <UpToDateCheckInput Remove="Assets\FoodPhotos\hamburguer.png" />
       <UpToDateCheckInput Remove="Assets\FoodPhotos\strogonoff.jpg" />
     </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Rango.Business\Rango.Business.csproj" />
+    </ItemGroup>
 </Project>

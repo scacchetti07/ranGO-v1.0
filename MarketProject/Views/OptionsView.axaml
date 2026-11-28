@@ -2,11 +2,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="using:MarketProject.ViewModels"
+             xmlns:vm="using:Rango.App.ViewModels"
              xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
-             xmlns:controls="clr-namespace:MarketProject.Controls"
+             xmlns:controls="clr-namespace:Rango.App.Controls"
              mc:Ignorable="d" d:DesignWidth="1569" d:DesignHeight="1026"
-             x:Class="MarketProject.Views.OptionsView"
+             x:Class="Rango.App.Views.OptionsView"
              x:DataType="vm:OptionsViewModel"
              FontFamily="{StaticResource FilsonPro}">
     <UserControl.DataContext>

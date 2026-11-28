@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="340" d:DesignHeight="376"
-             x:Class="MarketProject.Controls.ProductCard"
+             x:Class="Rango.App.Controls.ProductCard"
              Background="#DBDBDA"
              CornerRadius="15"
              FontWeight="SemiBold"

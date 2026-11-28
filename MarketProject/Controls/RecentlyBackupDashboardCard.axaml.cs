@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices.JavaScript;
-using vmOptions = MarketProject.ViewModels.OptionsViewModel;
+using vmOptions = Rango.App.ViewModels.OptionsViewModel;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 public partial class RecentlyBackupDashboardCard : UserControl
 {

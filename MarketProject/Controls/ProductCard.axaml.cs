@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 public partial class ProductCard : UserControl
 {

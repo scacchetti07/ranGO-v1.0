@@ -13,18 +13,18 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.Vulkan;
-using MarketProject.Controllers;
-using MarketProject.Extensions;
-using MarketProject.Models;
-using StorageController = MarketProject.Controllers.StorageController;
-using MarketProject.ViewModels;
+using Rango.App.Controllers;
+using Rango.App.Extensions;
+using Rango.Business.Models;
+using StorageController = Rango.App.Controllers.StorageController;
+using Rango.App.ViewModels;
 using MongoDB.Driver.Core.Misc;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 using Timer = System.Timers.Timer;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class ProductAddView : Window
 {

@@ -8,20 +8,20 @@ using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Platform;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.Views;
+using Rango.App.Controllers;
+using Rango.Business.Models;
+using Rango.App.Views;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 public partial class SupplyDashboardCard : UserControl
 {
-    public static readonly StyledProperty<Supply> CurrentSupplyProperty =
-        AvaloniaProperty.Register<SupplyDashboardCard, Supply>(nameof(CurrentSupply));
-    public Supply CurrentSupply
+    public static readonly StyledProperty<Suppliers> CurrentSupplyProperty =
+        AvaloniaProperty.Register<SupplyDashboardCard, Suppliers>(nameof(CurrentSupply));
+    public Suppliers CurrentSupply
     {
         get => GetValue(CurrentSupplyProperty);
         set => SetValue(CurrentSupplyProperty, value);

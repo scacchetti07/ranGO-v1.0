@@ -6,7 +6,7 @@ using Avalonia.Svg.Skia;
 using MongoDB.Driver;
 using MongoDB.Bson;
 
-namespace MarketProject;
+namespace Rango.App;
 
 sealed class Program
 {

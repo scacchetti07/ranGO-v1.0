@@ -1,12 +1,13 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using MarketProject.ViewModels;
-using MarketProject.Views;
 using Microsoft.Extensions.DependencyInjection;
-using MarketProject.Models;
+using Rango.App.Extensions;
+using Rango.App.ViewModels;
+using Rango.App.Views;
+using Rango.Business.Models;
 
-namespace MarketProject;
+namespace Rango.App;
 
 public partial class App : Application
 {
@@ -16,27 +17,24 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
-        var collection = new ServiceCollection();
-        collection.AddSingleton<Database>(); // Declarado o serviço "Database"
-        collection.AddSingleton<HomeViewModel>(); // Declardo o serviço "HomeViewModel"
-      
-        var services = collection.BuildServiceProvider(); // Implementando os serviços
-
-        _provider = services;
-        this.Resources[typeof(ServiceProvider)] = services; // Recebe os serviços estabelecidos na aplicação 
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
+        var collection = new ServiceCollection();
+        collection.AddCommonServices();
+
+        var services = collection.BuildServiceProvider();
+        var vm = services.GetRequiredService<LoginPageViewModel>();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new LoginPage
             {
-                DataContext = new LoginPageViewModel(),
+                DataContext = vm
             };
             desktop.Startup += (_, _) =>
             {
-                _provider.GetRequiredService<Database>().StartStorage();
+                _provider.GetRequiredService<RangoDBContext>();
             };
         }
 

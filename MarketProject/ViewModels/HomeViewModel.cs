@@ -5,12 +5,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using MarketProject.Models;
+using Rango.Business.Models;
 using ReactiveUI;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
 public class HomeViewModel : ReactiveObject
 {

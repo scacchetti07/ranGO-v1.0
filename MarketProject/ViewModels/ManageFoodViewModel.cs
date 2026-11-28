@@ -1,6 +1,6 @@
-using MarketProject.Controllers;
+using Rango.App.Controllers;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
 public class ManageFoodViewModel : ViewModelBase
 {

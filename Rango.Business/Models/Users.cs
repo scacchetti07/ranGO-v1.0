@@ -1,12 +1,9 @@
 using System;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
+namespace Rango.Business.Models;
 
-namespace MarketProject.Models;
-
-public class Profile
+public class Users
 {
-    public Profile(string fullName, string cpf, DateTime birthYear, string username, string password, JobFunction function, string role)
+    public Users(string fullName, string cpf, DateTime birthYear, string username, string password, JobFunction function, string role)
     {
         FullName = fullName;
         Cpf = cpf;
@@ -16,10 +13,6 @@ public class Profile
         RoleFunction = function;
         Role = role;
     }
-    
-    
-    [BsonId]
-    [BsonRepresentation(BsonType.ObjectId)]
     public string Id { get; set; }
     public string FullName { get; set; }
     

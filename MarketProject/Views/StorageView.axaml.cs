@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
 using Avalonia;
-using MarketProject.Models;
+using Rango.Business.Models;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -15,15 +15,14 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.ViewModels;
+using Rango.App.ViewModels;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 using ReactiveUI;
-using StorageCtrl = MarketProject.Controllers.StorageController;
+using StorageCtrl = Rango.App.Controllers.StorageController;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class StorageView : UserControl
 { 
@@ -53,7 +52,7 @@ public partial class StorageView : UserControl
         Dispatcher.UIThread.Post(() =>
         {
             ProductsDataGrid.ClearValue(DataGrid.ItemsSourceProperty);
-            IEnumerable<Product> list = (sender as ObservableCollection<Product>) ?? (IEnumerable<Product>)Database.ProductsList.ToList();
+            IEnumerable<Products> list = (sender as ObservableCollection<Products>) ?? (IEnumerable<Products>)Database.ProductsList.ToList();
             ProductsDataGrid.ItemsSource = list
                 .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
         }, DispatcherPriority.Background);
@@ -189,7 +188,7 @@ public partial class StorageView : UserControl
         }
         
         var checkGtin = long.TryParse(keyword, out long gtin);
-        IEnumerable<Product> searchedList;
+        IEnumerable<Products> searchedList;
         if (checkGtin)
             searchedList = Database.ProductsList.Where(p => p.Gtin.ToString().Contains($"{gtin}"));
         else

@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:MarketProject.ViewModels"
+        xmlns:vm="clr-namespace:Rango.App.ViewModels"
         x:DataType="vm:OptionsViewModel">
     <Design.PreviewWith>
         <Border Padding="20">

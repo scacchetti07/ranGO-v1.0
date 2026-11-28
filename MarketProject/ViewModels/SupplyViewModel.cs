@@ -1,15 +1,15 @@
 using System.Collections.Generic;
 using System.Linq;
-using MarketProject.Controllers;
-using MarketProject.Models;
+using Rango.Business.Models;
+using Rango.App.Controllers;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
 public class SupplyViewModel : ViewModelBase
 {
-    public static SupplyDataGrid SuppliesToDataGrid(Supply supply)
+    public static SupplyDataGrid SuppliesToDataGrid(Suppliers supply)
     {
-        List<Product> supplyProducts = StorageController.FindProductsFromSupply(supply);
+        List<Products> supplyProducts = StorageController.FindProductsFromSupply(supply);
         var products = supplyProducts.Any()
             ? supplyProducts.Take(2).Select(p => p.Name).Aggregate((sum, current) => sum + ", " + current)+"..."
             : string.Empty;

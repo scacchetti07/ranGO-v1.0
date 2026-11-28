@@ -3,7 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="591" d:DesignHeight="224"
-        x:Class="MarketProject.Controls.ImportDataPopUp"
+        x:Class="Rango.App.Controls.ImportDataPopUp"
         Width="591"
         Height="224"
         WindowStartupLocation = "CenterScreen"

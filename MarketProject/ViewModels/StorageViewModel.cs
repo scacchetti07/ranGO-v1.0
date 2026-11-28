@@ -6,17 +6,17 @@ using System.Timers;
 using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Platform;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.Views;
+using Rango.App.Controllers;
+using Rango.Business.Models;
+using Rango.App.Views;
 using ReactiveUI;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
 public class StorageViewModel : ReactiveObject
 {
 
-    public static ProductDataGrid ProductToDataGrid(Product prod, MinMaxOptions options)
+    public static ProductDataGrid ProductToDataGrid(Products prod, MinMaxOptions options)
     {
         int min = 0, max = 0;
         switch (options)

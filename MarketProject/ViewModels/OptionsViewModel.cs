@@ -12,9 +12,9 @@ using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 using ReactiveUI;
 using Newtonsoft.Json;
-using db = MarketProject.Models.Database;
+using db = Rango.Business.Models.Database;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
 public class OptionsViewModel : ViewModelBase
 {

@@ -6,14 +6,14 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
-using MarketProject.Extensions;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Rango.App.Extensions;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class HomeView : Window
 {

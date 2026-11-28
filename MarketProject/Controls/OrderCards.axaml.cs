@@ -5,15 +5,15 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.ViewModels;
-using MarketProject.Views;
+using Rango.App.Controllers;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
+using Rango.App.Views;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 public partial class OrderCards : UserControl
 {
@@ -185,18 +185,11 @@ public partial class OrderCards : UserControl
 
         Dispatcher.UIThread.Post(() =>
         {
-            var actualOrder = OrderController.OrdersList.FirstOrDefault(o => o.Id.Contains(Id[1..]));
+           // var actualOrder = OrderController.OrdersList.FirstOrDefault(o => o.Id.Contains(Id[1..]));
             if (actualOrder is null) return;
 
             OrderStatus = actualOrder.OrderStatus = orderStatus;
-            OrderController.EditOrder(actualOrder);
+           // OrderController.EditOrder(actualOrder);
         }, DispatcherPriority.Background);
     }
-}
-
-public enum OrderStatusEnum
-{
-    New,
-    Preparing,
-    Closed
 }

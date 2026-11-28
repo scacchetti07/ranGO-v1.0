@@ -5,14 +5,14 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using MarketProject.ViewModels;
+using Rango.App.ViewModels;
 using Microsoft.Extensions.DependencyInjection; // biblioteca da injeção de dependência
-using MarketProject.Extensions;
+using Rango.App.Extensions;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class LoginPage : Window
 {

@@ -5,18 +5,18 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Rango.App.Controllers;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class SendSupplyDeliverView : Window
 {
-    public delegate void SendSupplyToDeliver(Supply? supply);
+    public delegate void SendSupplyToDeliver(Suppliers? supply);
 
     public event SendSupplyToDeliver SendSupply;
     

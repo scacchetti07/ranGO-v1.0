@@ -9,19 +9,19 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using MarketProject.Extensions;
-using MarketProject.Models;
+using Rango.App.Extensions;
+using Rango.Business.Models;
 using MongoDB.Driver;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using StorageCtrl = MarketProject.Controllers.StorageController;
+using StorageCtrl = Rango.App.Controllers.StorageController;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class RemoveProductView : Window
 {
-    public delegate void ProductDeletedDelegate(Product? product);
+    public delegate void ProductDeletedDelegate(Products? product);
     public event ProductDeletedDelegate? ProductDeleted;
     public RemoveProductView()
     {

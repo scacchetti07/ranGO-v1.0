@@ -8,7 +8,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using ZstdSharp.Unsafe;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 public partial class ImportDataPopUp : Window
 {

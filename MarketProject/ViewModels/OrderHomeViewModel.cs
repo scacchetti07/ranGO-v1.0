@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using MarketProject.Controllers;
-using MarketProject.Controls;
-using MarketProject.Models;
-namespace MarketProject.ViewModels;
+using Rango.App.Controllers;
+using Rango.App.Controls;
+using Rango.Business.Models;
+using Rango.App.Controllers;
+namespace Rango.App.ViewModels;
 
 public class OrderHomeViewModel : ViewModelBase
 {
@@ -30,7 +31,7 @@ public class OrderHomeViewModel : ViewModelBase
         return orderCards;
     }
 
-    public FoodCard FoodToCard(Foods food)
+    public FoodCard FoodToCard(Dishes food)
     {
         List<string> nameOfIngredients = Database.ProductsList.Count != 0 ?
             food.ListOfIngredients.Select(id => StorageController.FindProduct(id).Name).ToList() : null;

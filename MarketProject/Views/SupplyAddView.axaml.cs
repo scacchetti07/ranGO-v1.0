@@ -18,27 +18,27 @@ using Avalonia.Metadata;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ExCSS;
-using MarketProject.Controllers;
-using MarketProject.Extensions;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Rango.App.Extensions;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
+using Rango.App.Controllers;
 using Key = Avalonia.Remote.Protocol.Input.Key;
-using SupplyCtrl = MarketProject.Controllers.SupplyController;
+using SupplyCtrl = Rango.App.Controllers.SupplyController;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class SupplyAddView : Window
 {
-    public delegate void SupplyAddedDelegate(Supply? supply);
+    public delegate void SupplyAddedDelegate(Suppliers? supply);
 
     public event SupplyAddedDelegate? SupplyAdded;
 
-    public List<Product> AutoCompleteSelectedProducts { get; } = [];
+    public List<Products> AutoCompleteSelectedProducts { get; } = [];
 
-    public SupplyAddView(Supply selectedSupply = null)
+    public SupplyAddView(Suppliers selectedSupply = null)
     {
         InitializeComponent();
         this.ResponsiveWindow();
@@ -82,7 +82,7 @@ public partial class SupplyAddView : Window
         if (selectedSupply is null) return;
         AddButton.Content = "Editar";
 
-        List<Product> products = StorageController.FindProductsFromSupply(selectedSupply);
+        List<Products> products = StorageController.FindProductsFromSupply(selectedSupply);
         NameTextBox.Text = selectedSupply.Name;
         var editedCnpj = selectedSupply.Cnpj.Replace(".", "").Replace("-", "").Replace("/", "");
 
@@ -161,7 +161,7 @@ public partial class SupplyAddView : Window
                 cnpj = CnpjMaskedTextBox.Text.Replace(',', '.');
 
 
-            Supply newSupply = new Supply(NameTextBox.Text, cnpj,
+            Suppliers newSupply = new Supply(NameTextBox.Text, cnpj,
                 AutoCompleteSelectedProducts.Select(p => p.Id).ToList(), dateLimit,
                 CepMaskedTextBox.Text, AddressTextBox.Text, PhoneMaskedTextBox.Text, EmailTextBox.Text);
 
@@ -174,9 +174,9 @@ public partial class SupplyAddView : Window
                 return;
             }
 
-            if (await Supply.ValidarCEP(CepMaskedTextBox.Text) is null)
+            if (await Suppliers.ValidarCEP(CepMaskedTextBox.Text) is null)
                 throw new Exception($"CEP informado é inválido e não existe.");
-            if (await Supply.ConsultaCNPJ(CnpjMaskedTextBox.Text) is null)
+            if (await Suppliers.ConsultaCNPJ(CnpjMaskedTextBox.Text) is null)
                 throw new Exception($"CNPJ informado é inválido e não existe.");
             SupplyCtrl.AddNewSupply(newSupply);
             SupplyAdded?.Invoke(newSupply);
@@ -250,7 +250,7 @@ public partial class SupplyAddView : Window
     {
         if (e.Key != Avalonia.Input.Key.Enter) return;
 
-        Product prod = StorageController.FindProductByNameAsync(ProductsAutoCompleteBox.Text);
+        Products prod = StorageController.FindProductByNameAsync(ProductsAutoCompleteBox.Text);
         if (prod is null || AutoCompleteSelectedProducts.Any(p => p.Id == prod.Id)) return;
 
         AutoCompleteSelectedProducts.Add(prod);
@@ -262,7 +262,7 @@ public partial class SupplyAddView : Window
         TagContentStackPanel.Children.Add(GenereteAutoCompleteTag(prod));
     }
 
-    public Border GenereteAutoCompleteTag(Product product)
+    public Border GenereteAutoCompleteTag(Products product)
     {
         Label label = new() { Content = product.Name };
         Image image = new();
@@ -292,7 +292,7 @@ public partial class SupplyAddView : Window
 
         if (keyword.Contains('_')) return;
 
-        var cepContent = await Supply.ValidarCEP(keyword);
+        var cepContent = await Suppliers.ValidarCEP(keyword);
         if (cepContent is null) return;
 
         AddressTextBox.Text = $"{cepContent.logradouro} - {cepContent.localidade}";
@@ -305,7 +305,7 @@ public partial class SupplyAddView : Window
         if (keyword.Contains('_')) return;
         try
         {
-            var cnpjContent = await Supply.ConsultaCNPJ(keyword);
+            var cnpjContent = await Suppliers.ConsultaCNPJ(keyword);
             if (cnpjContent is null) return;
 
             NameTextBox.Text = cnpjContent?.fantasia;

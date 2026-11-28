@@ -4,7 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 
-namespace MarketProject.Extensions;
+namespace Rango.App.Extensions;
 
 public static class WindowExtensions
 {

@@ -13,27 +13,28 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.Models;
+using Rango.App.Controllers;
+using Rango.Business.Models;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
+using Rango.App.Controllers;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class ManageFoodView : Window
 {
-    public List<Product> AutoCompleteSelectedProducts { get; } = [];
+    public List<Products> AutoCompleteSelectedProducts { get; } = [];
     private string _editFoodId;
     private string FoodImagePath { get; set; }
     private string _originalFoodpath;
     private const string ImagePath = @"C:\ranGO\GaleriaDosPratos";
 
-    public delegate void FoodMenuAddedDelegate(Foods? foods);
+    public delegate void FoodMenuAddedDelegate(Dishes? foods);
 
     public event FoodMenuAddedDelegate FoodMenuAdded;
     
-    private TaskCompletionSource<Foods> _task = new();
+    private TaskCompletionSource<Dishes> _task = new();
 
     public ManageFoodView()
     {
@@ -105,7 +106,7 @@ public partial class ManageFoodView : Window
         ButtonContent.Content = $"Fonte: {selectedFood.FoodPhotoPath} \n\nClique novamente para alterar a foto caso deseje.";
         
         // Procurando produtos pelo id dos ingredientes
-        List<Product> products = selectedFood.ListOfIngredients.Select(id => StorageController.FindProduct(id)).ToList();
+        List<Products> products = selectedFood.ListOfIngredients.Select(id => StorageController.FindProduct(id)).ToList();
         
         foreach (var prod in products)
         {
@@ -127,12 +128,12 @@ public partial class ManageFoodView : Window
         };
     }
 
-    public async Task<Foods> GetFood() => await _task.Task;
+    public async Task<Dishes> GetFood() => await _task.Task;
     private void ProductsAutoCompleteBox_OnKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
 
-        Product prod = StorageController.FindProductByNameAsync(ProductsAutoCompleteBox.Text);
+        Products prod = StorageController.FindProductByNameAsync(ProductsAutoCompleteBox.Text);
         if (prod is null || AutoCompleteSelectedProducts.Any(p => p.Id == prod.Id)) return;
 
         AutoCompleteSelectedProducts.Add(prod);
@@ -144,7 +145,7 @@ public partial class ManageFoodView : Window
         TagContentStackPanel.Children.Add(GenereteAutoCompleteTag(prod));
     }
 
-    public Border GenereteAutoCompleteTag(Product product)
+    public Border GenereteAutoCompleteTag(Products product)
     {
         Label label = new() { Content = product.Name };
         Image image = new();
@@ -192,7 +193,7 @@ public partial class ManageFoodView : Window
             out FoodTypesEnum? foodType);
         
         File.Copy(_originalFoodpath, FoodImagePath); 
-        Foods newFood = new(NameTextBox.Text, AutoCompleteSelectedProducts.Select(p => p.Id).ToList(), foodPrice,
+        Dishes newFood = new(NameTextBox.Text, AutoCompleteSelectedProducts.Select(p => p.Id).ToList(), foodPrice,
             foodType, DescriptionTextBox.Text, FoodImagePath);
         
         if (_editFoodId is not null)

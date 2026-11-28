@@ -5,10 +5,10 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.Models;
+using Rango.App.Controllers;
+using Rango.App.Models;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 public partial class OrderDashboardCard : UserControl
 {

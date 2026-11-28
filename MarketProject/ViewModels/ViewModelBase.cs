@@ -8,7 +8,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using ReactiveUI;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
 public class ViewModelBase : ReactiveObject, INotifyDataErrorInfo
 {  

@@ -10,17 +10,17 @@ using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using DynamicData;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Rango.App.Controllers;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
 using MongoDB.Bson;
 using MongoDB.Driver.Linq;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using Supplyctrl = MarketProject.Controllers.SupplyController;
+using Supplyctrl = Rango.App.Controllers.SupplyController;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class SupplyView : UserControl
 {
@@ -54,7 +54,7 @@ public partial class SupplyView : UserControl
         Dispatcher.UIThread.Post(() =>
         {
             SupplyDataGrid.ItemsSource = new List<SupplyDataGrid>();
-            IEnumerable<Supply> list = (sender as ObservableCollection<Supply>) ?? (IEnumerable<Supply>)Database.SupplyList.ToList();
+            IEnumerable<Suppliers> list = (sender as ObservableCollection<Suppliers>) ?? (IEnumerable<Suppliers>)Database.SupplyList.ToList();
             SupplyDataGrid.ItemsSource = list.Select(SupplyViewModel.SuppliesToDataGrid);
         }, DispatcherPriority.Background);
     }
@@ -147,7 +147,7 @@ public partial class SupplyView : UserControl
 
         var regexPattern = new Regex("@[./-]|\\d");
 
-        IEnumerable<Supply> searchedList;
+        IEnumerable<Suppliers> searchedList;
         if (regexPattern.IsMatch(keyword))
             searchedList = Database.SupplyList.Where(p => p.Cnpj.Contains(keyword));
         else

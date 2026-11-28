@@ -3,13 +3,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.Views;
+using Rango.Business.Models;
+using Rango.App.Views;
+using Rango.App.Controllers;
 using ReactiveUI;
-using static MarketProject.Models.Supply;
+using static Rango.Business.Models.Suppliers;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
 public class SupplyAddViewModel : ViewModelBase
 {
