@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Data.Core.Plugins;
+using System.Linq;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +16,7 @@ namespace Rango.App;
 public partial class App : Application
 {
 
-    private ServiceProvider _provider; // delcarando a váriavel de serviço
+    private ServiceProvider _provider;
     public static IConfiguration Config { get; private set; }
 
     public override void Initialize()
@@ -24,6 +26,8 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        DisableAvaloniaDataAnnotationValidation();
+
         var collection = new ServiceCollection();
         var env = Environment.GetEnvironmentVariable("DOTNET_ENVIROMENT") ?? "Production";
 
@@ -35,10 +39,8 @@ public partial class App : Application
 
 
         string connectionString = Config.GetConnectionString("DefaultConnection");
-        collection.AddCommonServices(connectionString);
-
-        collection.AddTransient<LoginPageViewModel>();
-        collection.AddTransient<HomeViewModel>();
+        string viaCepUrl = Config.GetConnectionString("ViaCepHost");
+        collection.AddCommonServices(connectionString, viaCepUrl);
 
         _provider = collection.BuildServiceProvider();
         Resources[typeof(ServiceProvider)] = _provider;
@@ -58,5 +60,17 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// O Avalonia valida sozinho os atributos [Required], [Range]... das propriedades no momento do binding,
+    /// marcando os campos em vermelho antes de o usuário digitar. A validação fica só com o
+    /// ObservableValidator (CommunityToolkit), que controla quando o erro aparece (ver ViewModelBase).
+    /// </summary>
+    private static void DisableAvaloniaDataAnnotationValidation()
+    {
+        var plugins = BindingPlugins.DataValidators.OfType<DataAnnotationsValidationPlugin>().ToArray();
+        foreach (var plugin in plugins)
+            BindingPlugins.DataValidators.Remove(plugin);
     }
 }

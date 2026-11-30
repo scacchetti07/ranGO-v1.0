@@ -12,13 +12,11 @@
              Height="1026"
              HorizontalAlignment="Stretch"
              VerticalAlignment="Stretch">
-    <UserControl.DataContext>
-        <vm:DashboardViewModel />
-    </UserControl.DataContext>
     <Grid>
         <StackPanel Margin="15">
             <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="20" Orientation="Horizontal">
-                <ctlr:StorageDashboardCard />
+                <ctlr:StorageDashboardCard ProductCount="{Binding ProductCount}"
+                                           StockPercentage="{Binding StockPercentage}" />
                 <ctlr:SupplyDashboardCard x:Name="CardSupplyDashboard" CurrentSupply="{Binding CurrentSupply}" />
                 <ctlr:OrderDashboardCard />
                 <ctlr:RecentlyBackupDashboardCard />

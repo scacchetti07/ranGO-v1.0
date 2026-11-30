@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -10,8 +10,6 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
-using DynamicData;
-using Rango.App.Controllers;
 using Rango.Business.Models;
 using Rango.App.Views;
 using MsBox.Avalonia;
@@ -93,52 +91,14 @@ public partial class FoodCard : UserControl
         }
     }
 
-    private async void EditFoodButton_OnClick(object sender, RoutedEventArgs e)
+    private void EditFoodButton_OnClick(object sender, RoutedEventArgs e)
     {
-        var food = await FoodMenuController.FindFoodMenuByNameAsync(FoodName);
-        ManageFoodView manageFoodView = new ManageFoodView(food.Id)
-        {
-            Title = "Cadastro de Pratos",
-        };
-
-        manageFoodView.ShowDialog(
-            (Window)Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!);
-        var newFood = await manageFoodView.GetFood();
-        FoodMenuController.EditFoodMenu(newFood);
+        // TODO: Buscar o prato pelo nome (FoodName), abrir ManageFoodView(food.Id) como diálogo e persistir o prato editado.
     }
 
-    private async void DeleteFoodButton_OnClick(object sender, RoutedEventArgs e)
+    private void DeleteFoodButton_OnClick(object sender, RoutedEventArgs e)
     {
-        //var selectedFood = await FoodMenuController.FindFoodMenuByNameAsync(FoodNameLabel.Content!.ToString())
-        //    .ConfigureAwait(false);
-
-        //Dispatcher.UIThread.Post(async () =>
-        //{
-        //    var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-        //    {
-        //        ContentHeader = "Excluir prato do cardápio",
-        //        ContentMessage =
-        //            $"Você realmente deseja excluir \"{selectedFood.Name}\" do cardápio em definitivo?",
-        //        ButtonDefinitions = ButtonEnum.YesNo,
-        //        Icon = Icon.Warning,
-        //        CanResize = false,
-        //        ShowInCenter = true,
-        //        SizeToContent = SizeToContent.WidthAndHeight,
-        //        WindowStartupLocation = WindowStartupLocation.CenterScreen,
-        //       // SystemDecorations = SystemDecorations.BorderOnly
-        //    });
-        //    var result = await msgBox.ShowAsync().ConfigureAwait(false);
-        //    if (result == ButtonResult.No) return;
-
-        //    var orders = Database.OrdersList.Where(o => o.FoodsOrder.Contains(selectedFood.Id));
-        //    foreach (var ord in orders)
-        //    {
-        //        ord!.FoodsOrder.Remove(selectedFood.Id);
-        //        OrderController.EditOrder(ord);  
-        //    }
-        //    FoodMenuController.DeleteFoodMenu(selectedFood);
-        //    File.Delete(selectedFood.FoodPhotoPath);
-        //    Database.FoodsMenuList.Remove(selectedFood);
-        //});
+        // TODO: Buscar o prato pelo nome, pedir confirmação (MessageBox Sim/Não), removê-lo dos pedidos que o contêm,
+        //       excluí-lo do cardápio (via service de Dishes) e apagar o arquivo da foto (PhotoUrl).
     }
 }

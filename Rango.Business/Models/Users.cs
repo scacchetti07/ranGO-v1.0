@@ -10,6 +10,7 @@ public class Users
     public string? Email { get; set; }
     public string? PasswordHash { get; set; }
     public UserRole Role { get; set; }
+    public Guid RestaurantId { get; set; }
 
     [JsonIgnore]
     public required Restaurants Restaurant { get; set; }

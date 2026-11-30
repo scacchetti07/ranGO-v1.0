@@ -1,140 +1,74 @@
-using System;
-using System.Collections.Generic;
-using System.Windows.Input;
+using System.ComponentModel.DataAnnotations;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Styling;
-using Rango.Business.Models;
-using ReactiveUI;
-using Tmds.DBus.Protocol;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Rango.App.ViewModels;
 
-public class RegisterMinMaxViewModel : ViewModelBase
+public partial class RegisterMinMaxViewModel : ViewModelBase
 {
+    private const string MaxBelowMinMessage = "Estoque máximo é inferior ao mínimo";
+
+    [ObservableProperty]
+    private ISolidColorBrush? _changeBackground;
+
     public RegisterMinMaxViewModel()
     {
-        var theme = Application.Current?.RequestedThemeVariant;
-        ChangeBackground = GetColor(theme?.ToString());
+        ChangeBackground = GetBackgroundByTheme(Application.Current?.RequestedThemeVariant?.ToString());
     }
-    
-    private ISolidColorBrush _changeBackground;
-    public ISolidColorBrush ChangeBackground
+
+    private static ISolidColorBrush? GetBackgroundByTheme(string? theme) => theme switch
     {
-        get => _changeBackground;
-        set => this.RaiseAndSetIfChanged(ref _changeBackground, value);
-    }
+        "Light" => new SolidColorBrush(Color.Parse("#D6DBE2")),
+        "Dark" => new SolidColorBrush(Color.Parse("#1C1F2B")),
+        _ => null
+    };
 
-    private ISolidColorBrush GetColor(string value)
-    {
-        switch (value)
-        {
-            case "Light":
-                return new SolidColorBrush(Color.Parse("#D6DBE2"));
-            case "Dark":
-                return new SolidColorBrush(Color.Parse("#1C1F2B"));
-            default:
-                return null;
-        }
-    }
+    [ObservableProperty]
+    private string _sectionTitle = "Em dias úteis";
 
-    private string _sectionTitle;
-
-    public string SectionTitle
-    {
-        get => _sectionTitle;
-        set => this.RaiseAndSetIfChanged(ref _sectionTitle, value);
-    }
-
-
+    // Dias de semana
+    [ObservableProperty]
     private int _weekdaysMin;
-    public int WeekdaysMin
-    {
-        get => _weekdaysMin;
-        set
-        {
-            _weekdaysMin = value;
-            ClearErrors(nameof(WeekdaysMax));
-            if (_weekdaysMin > WeekdaysMax)
-                AddError(nameof(WeekdaysMax), "Estoque máximo é inferior ao mínimo");
-            else
-                RemoveError(nameof(WeekdaysMax));
-        }
-    }
 
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [CustomValidation(typeof(RegisterMinMaxViewModel), nameof(ValidateWeekdaysMax))]
     private int _weekdaysMax;
-    public int WeekdaysMax
-    {
-        get => _weekdaysMax;
-        set
-        {
-            _weekdaysMax = value;
-            ClearErrors(nameof(WeekdaysMax));
-            if (_weekdaysMax < WeekdaysMin)
-                AddError(nameof(WeekdaysMax), "Estoque máximo é inferior ao mínimo");
-            else
-                RemoveError(nameof(WeekdaysMax));
-        }
-        
-    }
 
+    partial void OnWeekdaysMinChanged(int value) => ValidateProperty(WeekdaysMax, nameof(WeekdaysMax));
+
+    public static ValidationResult? ValidateWeekdaysMax(int max, ValidationContext context)
+        => CheckRange(((RegisterMinMaxViewModel)context.ObjectInstance).WeekdaysMin, max);
+
+    // Fins de semana
+    [ObservableProperty]
     private int _weekendsMin;
-    public int WeekendsMin
-    {
-        get => _weekendsMin;
-        set
-        {
-            _weekendsMin = value;
-            ClearErrors(nameof(WeekendsMax));
-            if (_weekendsMin > WeekendsMax)
-                AddError(nameof(WeekendsMax), "Estoque máximo é inferior ao mínimo");
-            else
-                RemoveError(nameof(WeekendsMax));
-        }
-    }
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [CustomValidation(typeof(RegisterMinMaxViewModel), nameof(ValidateWeekendsMax))]
     private int _weekendsMax;
 
-    public int WeekendsMax
-    {
-        get => _weekendsMax;
-        set
-        {
-            _weekendsMax = value;
-            ClearErrors(nameof(WeekendsMax));
-            if (_weekdaysMax < WeekdaysMin)
-                AddError(nameof(WeekdaysMax), "Estoque máximo é inferior ao mínimo");
-            else
-                RemoveError(nameof(WeekdaysMax));
-        }
-    }
+    partial void OnWeekendsMinChanged(int value) => ValidateProperty(WeekendsMax, nameof(WeekendsMax));
 
+    public static ValidationResult? ValidateWeekendsMax(int max, ValidationContext context)
+        => CheckRange(((RegisterMinMaxViewModel)context.ObjectInstance).WeekendsMin, max);
+
+    // Eventos
+    [ObservableProperty]
     private int _eventsMin;
-    public int EventsMin
-    {
-        get => _eventsMin;
-        set
-        {
-            _eventsMin = value;
-            ClearErrors(nameof(EventsMax));
-            if (_eventsMin > EventsMax)
-                AddError(nameof(EventsMax), "Estoque máximo é inferior ao mínimo");
-            else
-                RemoveError(nameof(EventsMax));
-        }
-    }
+
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [CustomValidation(typeof(RegisterMinMaxViewModel), nameof(ValidateEventsMax))]
     private int _eventsMax;
 
-    public int EventsMax
-    {
-        get => _eventsMax;
-        set
-        {
-            _eventsMax = value;
-            if (_eventsMax < EventsMin)
-                AddError(nameof(EventsMax), "Estoque máximo é inferior ao mínimo");
-            else
-                RemoveError(nameof(EventsMax));
-        }
-    }
+    partial void OnEventsMinChanged(int value) => ValidateProperty(EventsMax, nameof(EventsMax));
+
+    public static ValidationResult? ValidateEventsMax(int max, ValidationContext context)
+        => CheckRange(((RegisterMinMaxViewModel)context.ObjectInstance).EventsMin, max);
+
+    private static ValidationResult? CheckRange(int min, int max)
+        => max < min ? new ValidationResult(MaxBelowMinMessage) : ValidationResult.Success;
 }

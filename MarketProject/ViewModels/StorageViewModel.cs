@@ -1,47 +1,127 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Threading;
+using System.Linq;
 using System.Threading.Tasks;
-using System.Timers;
-using System.Windows.Input;
-using Avalonia.Controls;
-using Avalonia.Platform;
-using Rango.App.Controllers;
-using Rango.Business.Models;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Rango.App.Services;
+using Rango.Business.DTOs;
 using Rango.Business.Enums;
-using Rango.App.Views;
-using ReactiveUI;
+using Rango.Business.Interfaces.Services;
+using Rango.Business.Models;
 
 namespace Rango.App.ViewModels;
 
-public class StorageViewModel : ReactiveObject
+public partial class StorageViewModel : ViewModelBase
 {
-    // TODO(remap): MinMaxOptions não existe mais -> substituído temporariamente por LimitsContext
-    //public static ProductDataGrid ProductToDataGrid(Products prod, MinMaxOptions options)
+    private const string DefaultEmptyDescription =
+        "Clique em \"Adicionar Novo Produto\" para cadastrar o primeiro item do estoque.";
+
+    private readonly IProductsService _productsService;
+    private readonly ISupplierServices _supplierServices;
+    private readonly IUserSession _session;
+    private List<Products> _products = [];
+
+    /// <summary>Linhas exibidas no ProductsDataGrid (já filtradas pela busca).</summary>
+    public ObservableCollection<ProductDataGrid> Items { get; } = [];
+
+    /// <summary>Índice do SchedComboBox: 0 = dias úteis, 1 = finais de semana, 2 = eventos (mesma ordem de LimitsContext).</summary>
+    [ObservableProperty]
+    private int _selectedLimitIndex;
+
+    /// <summary>Texto da busca: só dígitos filtra pelo GTIN, senão pelo nome.</summary>
+    [ObservableProperty]
+    private string? _searchText;
+
+    /// <summary>Verdadeiro depois do carregamento quando não há produtos: a tela mostra o estado vazio no lugar do grid.</summary>
+    [ObservableProperty]
+    private bool _isEmpty;
+
+    /// <summary>A busca não encontrou nenhum produto (mas o estoque não está vazio).</summary>
+    [ObservableProperty]
+    private bool _hasNoSearchResults;
+
+    [ObservableProperty]
+    private string _emptyDescription = DefaultEmptyDescription;
+
+    public StorageViewModel(IProductsService productsService, ISupplierServices supplierServices, IUserSession session)
+    {
+        _productsService = productsService;
+        _supplierServices = supplierServices;
+        _session = session;
+    }
+
+    partial void OnSelectedLimitIndexChanged(int value) => RefreshItems();
+
+    partial void OnSearchTextChanged(string? value) => RefreshItems();
+
+    /// <summary>Busca os produtos do restaurante do usuário logado e atualiza o grid (ou o estado vazio).</summary>
+    public async Task LoadProductsAsync()
+    {
+        var response = await _productsService.GetProducts(_session.RestaurantId);
+
+        _products = response.isValid ? response.data ?? [] : [];
+        EmptyDescription = response.isValid
+            ? DefaultEmptyDescription
+            : "Não foi possível carregar o estoque agora. Tente novamente em instantes.";
+        RefreshItems();
+    }
+
+    /// <summary>Um produto só pode ser cadastrado se o restaurante tiver ao menos um fornecedor.</summary>
+    public async Task<bool> HasSuppliersAsync()
+    {
+        var response = await _supplierServices.GetSuppliersToSelect(_session.RestaurantId);
+        return response.isValid && response.data is { Count: > 0 };
+    }
+
+    /// <summary>Produto completo (com limites e fornecedor) da linha selecionada no grid.</summary>
+    public Products? FindProduct(ProductDataGrid row) => _products.FirstOrDefault(p => p.Id == row.Id);
+
+    public async Task<ResponseData<string>> DeleteAsync(ProductDataGrid row)
+    {
+        var response = await _productsService.DeleteProduct(row.Id, _session.RestaurantId);
+        if (response.isValid)
+            await LoadProductsAsync();
+        return response;
+    }
+
+    private void RefreshItems()
+    {
+        var context = Enum.IsDefined(typeof(LimitsContext), SelectedLimitIndex)
+            ? (LimitsContext)SelectedLimitIndex
+            : LimitsContext.WEEKEDAYS;
+
+        IEnumerable<Products> filtered = _products;
+        var search = SearchText?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            filtered = search.All(char.IsDigit)
+                ? filtered.Where(p => (p.Gtin ?? string.Empty).Contains(search))
+                : filtered.Where(p => (p.Name ?? string.Empty).Contains(search, StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        Items.Clear();
+        foreach (var product in filtered)
+            Items.Add(ProductToDataGrid(product, context));
+
+        IsEmpty = _products.Count == 0;
+        HasNoSearchResults = !IsEmpty && Items.Count == 0;
+    }
+
     public static ProductDataGrid ProductToDataGrid(Products prod, LimitsContext options)
     {
-        //double min = 0, max = 0;
-        //switch (options)
-        //{
-        //    case MinMaxOptions.Weekdays:
-        //        min = prod.Weekdays.MinLimit;
-        //        max = prod.Weekdays.MaxLimit;
-        //        break;
-        //    case MinMaxOptions.Weekends:
-        //        min = prod.Weekends.MinLimit;
-        //        max = prod.Weekends.MaxLimit;
-        //        break;
-        //    case MinMaxOptions.Events:
-        //        min = prod.Events.MinLimit;
-        //        max = prod.Events.MaxLimit;
-        //        break;
-        //}
+        var limit = prod.Limits?.FirstOrDefault(l => l.Context == options);
+        var supplier = prod.Suppliers?.FirstOrDefault();
 
-        //string supplyName = SupplyController.GetSupplyNameByProduct(prod);
-
-        //return new ProductDataGrid(prod.Gtin, prod.Name, prod.Total, supplyName, min, max);
-        return new ProductDataGrid(0, prod?.Name ?? string.Empty, 0, string.Empty, 0, 0);
+        return new ProductDataGrid(
+            prod.Id,
+            prod.Gtin ?? string.Empty,
+            prod.Name ?? string.Empty,
+            prod.Total,
+            supplier?.DisplayName ?? supplier?.LegalName ?? "—",
+            limit?.MinLimit ?? 0,
+            limit?.MaxLimit ?? 0);
     }
 }
 
-public record ProductDataGrid(long Gtin, string Name, int Total, string Supply, int Min, int Max);
+public record ProductDataGrid(Guid Id, string Gtin, string Name, decimal Total, string Supply, decimal Min, decimal Max);

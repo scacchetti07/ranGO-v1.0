@@ -821,7 +821,7 @@
         </Style>
     </Style>
     <Style Selector="Button.DefineSupplyDeliverButtonToolTip:pointerover /template/ ContentPresenter">
-        <Setter Property="ToolTip.Tip" Value="Espere a entrega ser finalizada par definir uma nova!" />
+        <Setter Property="ToolTip.Tip" Value="Já existe uma entrega em andamento. Clique para encerrá-la e definir uma nova." />
     </Style>
 
     <Style Selector="Button.DefineSupplyDeliverButton:pointerover /template/ ContentPresenter">

@@ -10,7 +10,6 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
-using Rango.App.Controllers;
 using Rango.Business.Models;
 using Rango.App.ViewModels;
 using Rango.Business.Enums;
@@ -22,7 +21,7 @@ public partial class FoodMenuView : UserControl
     private OrderHomeViewModel _vm => DataContext as OrderHomeViewModel;
 
     private static readonly StyledProperty<ObservableCollection<Dishes>> FoodsProperty =
-        AvaloniaProperty.Register<FoodMenuView, ObservableCollection<Dishes>>(nameof(FoodMenuController));
+        AvaloniaProperty.Register<FoodMenuView, ObservableCollection<Dishes>>("Foods");
 
     public delegate void FoodAddedDelegate(Dishes? food);
 
@@ -33,53 +32,27 @@ public partial class FoodMenuView : UserControl
         InitializeComponent();
         UpdateFood();
         FoodsProperty.Changed.AddClassHandler<FoodMenuView>((_, _) => UpdateFood());
-        InitMethods();
-        //Database.DatabaseRestored += () =>
-        //{
-        //    Dispatcher.UIThread.Post(InitMethods);
-        //    UpdateFood();
-        //};    
+        // TODO: Recarregar os cards (UpdateFood) sempre que o cardápio for alterado.
     }
 
-    private void InitMethods()
+    private void UpdateFood()
     {
-       // Database.FoodsMenuList.CollectionChanged += ((_, _) => { UpdateFood(); });
+        FoodMenuCardsPanel.Children.Clear();
+        // TODO: Buscar todos os pratos (via service de Dishes) e adicionar um FoodCard por prato em FoodMenuCardsPanel.
     }
 
-    private async void UpdateFood()
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            FoodMenuCardsPanel.Children.Clear();
-            var foodList = FoodMenuController.FindFoodMenu();
-            if (foodList is null) return;
-            // TODO(remap): OrderHomeViewModel.FoodToCard foi comentado
-            //foreach (Dishes food in foodList)
-            //    FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
-        });
-    }
-
-    private async void UpdateFood(FoodTypesEnum? foodtype)
+    private void UpdateFood(FoodTypesEnum? foodtype)
     {
         if (foodtype is null) return;
 
-        var searchFood = await FoodMenuController.FindFoodMenu((FoodTypesEnum)foodtype);
         FoodMenuCardsPanel.Children.Clear();
-        Dispatcher.UIThread.Post(() =>
-        {
-            //foreach (Dishes food in searchFood)
-            //    FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
-        });
+        // TODO: Buscar os pratos filtrados pela categoria (foodtype) e adicionar um FoodCard por prato em FoodMenuCardsPanel.
     }
 
     private void UpdateFood(IEnumerable<Dishes> searchedList)
     {
         FoodMenuCardsPanel.Children.Clear();
-        Dispatcher.UIThread.Post(() =>
-        {
-            //foreach (Dishes food in searchedList)
-            //    FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
-        });
+        // TODO: Adicionar um FoodCard por prato de searchedList em FoodMenuCardsPanel.
     }
 
     private async void AddFoodButton_OnClick(object sender, RoutedEventArgs e)
@@ -87,7 +60,7 @@ public partial class FoodMenuView : UserControl
         ManageFoodView manageFoodView = new ManageFoodView { Title = "Cadastro de Pratos" };
         manageFoodView.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent);
         var newFood = await manageFoodView.GetFood();
-        FoodMenuController.AddNewFoodMenu(newFood);
+        // TODO: Persistir newFood (via service de Dishes).
         manageFoodView.FoodMenuAdded += (food) =>
         {
             if (food is null)
@@ -106,7 +79,7 @@ public partial class FoodMenuView : UserControl
             return;
         }
 
-        //var searchedList = Database.FoodsMenuList.Where(f => f.FoodName.Contains(keyword));
+        // TODO: Buscar os pratos cujo nome contém keyword.
         var searchedList = new List<Dishes>();
         UpdateFood(searchedList);
     }

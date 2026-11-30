@@ -5,13 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
-using Rango.App.Controllers;
-using Rango.Business.Models;
-using Rango.App.ViewModels;
 using Rango.App.Views;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
-using MsBox.Avalonia.Enums;
 using Rango.Business.Enums;
 
 namespace Rango.App.Controls;
@@ -184,13 +178,6 @@ public partial class OrderCards : UserControl
                 break;
         }
 
-        Dispatcher.UIThread.Post(() =>
-        {
-           // var actualOrder = OrderController.OrdersList.FirstOrDefault(o => o.Id.Contains(Id[1..]));
-            //if (actualOrder is null) return;
-
-            //OrderStatus = actualOrder.OrderStatus = orderStatus;
-           // OrderController.EditOrder(actualOrder);
-        }, DispatcherPriority.Background);
+        // TODO: Buscar o pedido atual pelo Id, atualizar seu status para orderStatus (e OrderStatus do card) e persistir (via service de Orders).
     }
 }

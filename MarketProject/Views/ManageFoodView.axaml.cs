@@ -13,12 +13,10 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using Rango.App.Controllers;
 using Rango.Business.Models;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using Rango.App.Controllers;
 using Rango.Business.Enums;
 
 namespace Rango.App.Views;
@@ -60,8 +58,8 @@ public partial class ManageFoodView : Window
             e.Handled = true;
         }, RoutingStrategies.Tunnel);
 
-       // ProductsAutoCompleteBox.ItemsSource = Database.ProductsList.Select(p => p.Name);
-        ProductsAutoCompleteBox.ItemsSource = new List<string>(); // TODO(remap): Database não existe mais
+        // TODO: Preencher com os nomes de todos os produtos do estoque (via IProductsService).
+        ProductsAutoCompleteBox.ItemsSource = new List<string>();
     }
     public ManageFoodView(Guid id) : this()
     {
@@ -71,9 +69,9 @@ public partial class ManageFoodView : Window
 
     private async Task EditFoodAsync(Guid id)
     {
-        // TODO(remap): Id agora é Guid; FindFoodMenu recebe string
-        //var selectedFood = await FoodMenuController.FindFoodMenu(id);
-        var selectedFood = await FoodMenuController.FindFoodMenu(id.ToString());
+        // TODO: Buscar o prato pelo id (via service de Dishes).
+        Dishes? selectedFood = null;
+        await Task.CompletedTask;
 
         if (selectedFood is null)
         {
@@ -97,37 +95,20 @@ public partial class ManageFoodView : Window
         }
         // Conteúdo
         AddButton.Content = "Editar";
-        // TODO(remap): FoodName/FoodDescription/FoodPrice/FoodPhotoPath -> Name/Description/Price/PhotoUrl
-        //NameTextBox.Text = selectedFood.FoodName;
-        //DescriptionTextBox.Text = selectedFood.FoodDescription;
-        //PriceTextBox.Text = selectedFood.FoodPrice.ToString("f2").PadLeft(6, '_');
         NameTextBox.Text = selectedFood.Name;
         DescriptionTextBox.Text = selectedFood.Description;
         PriceTextBox.Text = selectedFood.Price.ToString("f2").PadLeft(6, '_');
         
         // Salvando Imagem nas variaveis
-        //_originalFoodpath = selectedFood.FoodPhotoPath;
         _originalFoodpath = selectedFood.PhotoUrl;
         FoodImagePath = Path.Combine(ImagePath, Guid.NewGuid() + Path.GetExtension(_originalFoodpath));
         
         // Determinando estilo
         ButtonTitle.IsVisible = false;
-        //ButtonContent.Content = $"Fonte: {selectedFood.FoodPhotoPath} \n\nClique novamente para alterar a foto caso deseje.";
         ButtonContent.Content = $"Fonte: {selectedFood.PhotoUrl} \n\nClique novamente para alterar a foto caso deseje.";
-        
-        // TODO(remap): ListOfIngredients não existe mais (agora via DishProducts)
-        // Procurando produtos pelo id dos ingredientes
-        //List<Products> products = selectedFood.ListOfIngredients.Select(id => ProductsController.FindProduct(id)).ToList();
-        //
-        //foreach (var prod in products)
-        //{
-        //    AutoCompleteSelectedProducts.Add(prod);
-        //    TagContentStackPanel.Children.Add(GenereteAutoCompleteTag(prod));
-        //
-        //    var itemSource = ProductsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
-        //    itemSource.Remove(prod.Name);
-        //    ProductsAutoCompleteBox.ItemsSource = itemSource;
-        //}
+
+        // TODO: Carregar os ingredientes do prato (via DishProducts): para cada produto, adicionar em AutoCompleteSelectedProducts,
+        //       criar a tag (GenereteAutoCompleteTag) e removê-lo do ItemsSource do ProductsAutoCompleteBox.
     }
     private List<string> GetTextBox()
     {
@@ -144,7 +125,8 @@ public partial class ManageFoodView : Window
     {
         if (e.Key != Key.Enter) return;
 
-        Products prod = ProductsController.FindProductByNameAsync(ProductsAutoCompleteBox.Text);
+        // TODO: Buscar o produto pelo nome digitado em ProductsAutoCompleteBox.Text (via IProductsService).
+        Products? prod = null;
         if (prod is null || AutoCompleteSelectedProducts.Any(p => p.Id == prod.Id)) return;
 
         AutoCompleteSelectedProducts.Add(prod);
@@ -190,8 +172,8 @@ public partial class ManageFoodView : Window
 
         AutoCompleteSelectedProducts.Clear();
         TagContentStackPanel.Children.Clear();
-       // ProductsAutoCompleteBox.ItemsSource = Database.ProductsList.Select(p => p.Name);
-        ProductsAutoCompleteBox.ItemsSource = new List<string>(); // TODO(remap): Database não existe mais
+        // TODO: Preencher com os nomes de todos os produtos do estoque (via IProductsService).
+        ProductsAutoCompleteBox.ItemsSource = new List<string>();
     }
 
     private async void AddButton_OnClick(object sender, RoutedEventArgs e)
@@ -205,13 +187,13 @@ public partial class ManageFoodView : Window
             out FoodTypesEnum? foodType);
         
         File.Copy(_originalFoodpath, FoodImagePath);
-        //Dishes newFood = new(NameTextBox.Text, AutoCompleteSelectedProducts.Select(p => p.Id).ToList(), foodPrice,
-        //    foodType, DescriptionTextBox.Text, FoodImagePath);
+        // TODO: Montar o Dishes com nome, preço (foodPrice), categoria (foodType), descrição, foto (FoodImagePath) e ingredientes (AutoCompleteSelectedProducts).
         var newFood = new Dishes();
-        
+
         if (_editFoodId is not null)
         {
             newFood.Id = _editFoodId.Value;
+            // TODO: Persistir a edição do prato (via service de Dishes).
             Close();
             return;
         }

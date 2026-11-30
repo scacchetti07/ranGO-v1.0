@@ -1,9 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
+using Rango.Business.DTOs.Adresses;
 
 namespace Rango.Business.Models;
 
@@ -22,10 +18,22 @@ public class Addresses
     [StringLength(5)]
     public string? Number { get; set; }
 
-    public List<Suppliers> Suppliers { get; set; }
+    public List<Suppliers> Suppliers { get; set; } = [];
 
     public Addresses()
     {
         Id = Guid.NewGuid();
+    }
+
+    public Addresses(AddressDto dto)
+    {
+        Id = Guid.NewGuid();
+        Cep = dto.Cep;
+        Name = dto.Name;
+        Number = dto.Number;
+        Neighboorhood = dto.Neighborhood;
+        City = dto.City;
+        Complement = string.IsNullOrWhiteSpace(dto.Complement) ? null : dto.Complement;
+        Country = dto.Country;
     }
 }

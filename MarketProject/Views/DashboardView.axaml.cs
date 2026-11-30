@@ -1,62 +1,29 @@
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalonia;
+﻿using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Data;
-using Avalonia.Markup.Xaml;
-using Avalonia.Threading;
-using DynamicData;
-using Rango.App.Controllers;
-using Rango.App.Controls;
-using Rango.Business.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Rango.App.ViewModels;
 
 namespace Rango.App.Views;
 
 public partial class DashboardView : UserControl
 {
+    private DashboardViewModel? ViewModel => DataContext as DashboardViewModel;
+
     public DashboardView()
     {
         InitializeComponent();
-        //InitMethods();
-        //Database.DatabaseRestored += () =>
-        //{
-        //    Dispatcher.UIThread.Post(InitMethods);
-        //    DeliverCurrentSupply(Database.SupplyList,null);
-        //    UpdateFoodCards(null,null);
-        //};
+        // TODO: Carregar os 3 últimos pratos do cardápio em FoodCardsStackPanel (FoodDashboardCards) e atualizar quando o cardápio mudar.
+
+        // Recarrega sempre que a aba volta a ser exibida, refletindo a entrega definida em Fornecedores
+        Loaded += async (_, _) => await LoadAsync();
     }
 
-    private void InitMethods()
+    private async Task LoadAsync()
     {
-        //Database.SupplyList.CollectionChanged += DeliverCurrentSupply;
-
-        //Database.FoodsMenuList.CollectionChanged += UpdateFoodCards;
-        
-        //if (Database.FoodsMenuList.Count == 0) return;
-
-        //foreach (var foods in Database.FoodsMenuList.TakeLast(3))
-        //    FoodCardsStackPanel.Children.Add(new FoodDashboardCards { CurrentFood = foods});
-    }
-
-    private void DeliverCurrentSupply(object sender,NotifyCollectionChangedEventArgs e)
-    {
-        //Dispatcher.UIThread.Post(() =>
-        //{
-        //    var newList = sender as ObservableCollection<Suppliers>;
-        //    CardSupplyDashboard.CurrentSupply = newList!.FirstOrDefault(s => s.InDeliver);
-        //}, DispatcherPriority.Background);
-    }
-
-    private void UpdateFoodCards(object sender,NotifyCollectionChangedEventArgs e)
-    {
-        //Dispatcher.UIThread.Post(() =>
-        //{
-        //    FoodCardsStackPanel.Children.Clear();
-        //    foreach (var foods in Database.FoodsMenuList)
-        //        FoodCardsStackPanel.Children.Add(new FoodDashboardCards { CurrentFood = foods});
-        //});
+        // O DataContext herdado do HomeView não é nulo, por isso a checagem é pelo tipo do ViewModel
+        if (ViewModel is null)
+            DataContext = ((ServiceProvider)this.FindResource(typeof(ServiceProvider))!)
+                .GetRequiredService<DashboardViewModel>();
+        await ViewModel!.LoadAsync();
     }
 }

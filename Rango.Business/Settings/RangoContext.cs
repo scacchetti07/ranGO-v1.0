@@ -22,6 +22,13 @@ public class RangoContext : DbContext, IUnitOfWork
     public DbSet<DishProducts> DishProducts { get; set; }
     public DbSet<Categories> Categories { get; set; }
 
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Mapeamentos (tabelas/colunas snake_case do banco) em Settings/Mappings
+        // TODO: Mapear dishes, menu, orders, orders_dishes, category_id e dish_products conforme o schema do banco.
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(RangoContext).Assembly);
+    }
+
     public async Task BeginTransactionAsync(CancellationToken ct = default)
     {
         _transaction = await Database.BeginTransactionAsync(ct);

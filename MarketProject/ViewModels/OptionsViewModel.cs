@@ -3,38 +3,33 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.Windows.Input;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Styling;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using ReactiveUI;
-using Newtonsoft.Json;
 
 namespace Rango.App.ViewModels;
 
-public class OptionsViewModel : ViewModelBase
+public partial class OptionsViewModel : ViewModelBase
 {
-    public ICommand AccessWebSite { get; }
-    public ICommand SentAMailTo { get; }
-    public ICommand DoRangoBackup { get; }
     public static event Action<bool> backupAction;
 
     private const string _light = "Claro";
     private const string _dark = "Escuro";
+
+    [ObservableProperty]
     private string _currentAppTheme;
 
-    public string CurrentAppTheme
+    partial void OnCurrentAppThemeChanged(string value)
     {
-        get => _currentAppTheme;
-        set
-        {
-            var theme = this.RaiseAndSetIfChanged(ref _currentAppTheme, value);
-            if (GetTheme(theme) == null) return;
-            Application.Current.RequestedThemeVariant = GetTheme(theme);
-        }
+        var theme = GetTheme(value);
+        if (theme is null) return;
+        Application.Current.RequestedThemeVariant = theme;
     }
 
     public OptionsViewModel()
@@ -42,19 +37,6 @@ public class OptionsViewModel : ViewModelBase
         // Definindo a lista de temas e o padrão quando for iniciado
         Themes = new ObservableCollection<string> { _dark, _light };
         DefaultThemes();
-
-        AccessWebSite = ReactiveCommand.Create(() =>
-        {
-            ProcessStartInfo psi = new ProcessStartInfo
-            {
-                FileName = "https://pietromauergodoy.github.io/ranGO_WebSite/",
-                UseShellExecute = true
-            };
-            Process.Start(psi);
-        });
-
-        SentAMailTo = ReactiveCommand.Create(SentEmail);
-        DoRangoBackup = ReactiveCommand.Create(BackupFiles);
     }
 
     public void DefaultThemes()
@@ -62,7 +44,19 @@ public class OptionsViewModel : ViewModelBase
         CurrentAppTheme = _dark;
     }
 
-    private void SentEmail()
+    [RelayCommand]
+    private void AccessWebSite()
+    {
+        ProcessStartInfo psi = new ProcessStartInfo
+        {
+            FileName = "https://pietromauergodoy.github.io/ranGO_WebSite/",
+            UseShellExecute = true
+        };
+        Process.Start(psi);
+    }
+
+    [RelayCommand]
+    private void SentAMailTo()
     {
         ProcessStartInfo psi = new ProcessStartInfo
         {
@@ -84,7 +78,8 @@ public class OptionsViewModel : ViewModelBase
         };
     }
 
-    public async void BackupFiles()
+    [RelayCommand]
+    private async Task DoRangoBackupAsync()
     {
         string Today = DateTime.Now.ToShortDateString().Replace('/', '.');
         // TODO(remap): "db" (Database) não existe mais

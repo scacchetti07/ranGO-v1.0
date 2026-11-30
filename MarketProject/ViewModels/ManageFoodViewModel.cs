@@ -1,23 +1,19 @@
-using Rango.App.Controllers;
+using System.ComponentModel.DataAnnotations;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Rango.App.ViewModels;
 
-public class ManageFoodViewModel : ViewModelBase
+public partial class ManageFoodViewModel : ViewModelBase
 {
+    // Produto digitado no AutoComplete (ainda não confirmado com 'Enter')
+    // TODO: Validar se o produto digitado existe no estoque (via IProductsService) e exibir o erro "Produto digitado não existe no estoque!".
+    [ObservableProperty]
+    [NotifyDataErrorInfo]
+    [CustomValidation(typeof(ManageFoodViewModel), nameof(ValidateProductName))]
     private string? _productName;
-    public string? ProductName
-    {
-        get => _productName;
-        set
-        {
-            _productName = value;
-            ClearErrors(nameof(ProductName));
-            if (ProductName?.Trim() != "" && ProductsController.FindProductByNameAsync(ProductName) is null)
-                AddError(nameof(ProductName), "Produto digitado não no estoque!");
-            else if (!string.IsNullOrEmpty(ProductName))
-                AddError(nameof(ProductName), "Produto não foi adicionado. Clique 'Enter'");
-            else
-                RemoveError(nameof(ProductName));
-        }
-    }
+
+    public static ValidationResult? ValidateProductName(string? productName, ValidationContext context)
+        => string.IsNullOrEmpty(productName)
+            ? ValidationResult.Success
+            : new ValidationResult("Produto não foi adicionado. Clique 'Enter'");
 }

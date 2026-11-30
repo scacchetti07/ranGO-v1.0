@@ -10,15 +10,12 @@
              Width="1581"
              Height="1026"
              FontFamily="{StaticResource FilsonPro}">
-    <UserControl.DataContext>
-        <vm:SupplyViewModel />
-    </UserControl.DataContext>
     <Grid>
         <StackPanel Classes="SupplyView">
             <DockPanel>
                 <Panel Classes="SearchTextBox">
                     <TextBox Watermark="Procure por CNPJ ou Nome do fornecedor..." MaxLength="20" Name="SearchTextBox"
-                             TextChanged="SearchTextBox_OnTextChanged" />
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                     <Image Source="{SvgImage /Assets/Icons/SVG/IconSearch.svg}" />
                 </Panel>
 
@@ -37,7 +34,8 @@
                         <TextBlock Text="Cadastrar Fornecedor" />
                     </StackPanel>
                 </Button>
-                <Button DockPanel.Dock="Right" Classes="DefineSupplyDeliverButton" Name="SendSupplyDeliverButton" Click="SendSupplyDeliverButton_OnClick">
+                <Button DockPanel.Dock="Right" Classes="DefineSupplyDeliverButton" Name="SendSupplyDeliverButton" Click="SendSupplyDeliverButton_OnClick"
+                        Classes.DefineSupplyDeliverButtonToolTip="{Binding IsDeliveryInProgress}">
                     <StackPanel >
                         <Svg />
                         <TextBlock Text="Definir Entrega" />
@@ -51,6 +49,8 @@
                       IsReadOnly="True"
                       IsScrollInertiaEnabled="True"
                       Name="SupplyDataGrid"
+                      ItemsSource="{Binding Items}"
+                      IsVisible="{Binding !IsEmpty}"
                       GridLinesVisibility="Horizontal">
                 <DataGrid.Styles>
                     <Style Selector="DataGridColumnHeader">
@@ -77,6 +77,10 @@
                     <DataGridTextColumn Header="Prazo de Entrega" Width="*" Binding="{Binding Date}" />
                 </DataGrid.Columns>
             </DataGrid>
+            <controls:EmptyState IsVisible="{Binding IsEmpty}"
+                                 IconPath="/Assets/Icons/SVG/IconAddSupply.svg"
+                                 Title="Nenhum fornecedor adicionado"
+                                 Description="{Binding EmptyDescription}" />
         </StackPanel>
         <controls:AnimatedPopup x:Name="AddPopup"
                                 PlacementMode="Absolute"

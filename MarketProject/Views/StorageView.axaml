@@ -10,15 +10,12 @@
              Width="1581"
              Height="1026"
              FontFamily="{StaticResource FilsonPro}">
-    <UserControl.DataContext>
-        <vm:StorageViewModel />
-    </UserControl.DataContext>
     <Grid>
         <StackPanel Classes="StorageStyles">
             <DockPanel>
                 <Panel Classes="SearchTextBox" DockPanel.Dock="Left">
                     <TextBox Watermark="Procure por GTIN ou Nome do produto..." MaxLength="20" Name="SearchTextBox"
-                             TextChanged="SearchTextBox_OnTextChanged" />
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                     <Image Source="{SvgImage /Assets/Icons/SVG/IconSearch.svg}" />
                 </Panel>
                 <StackPanel Orientation="Horizontal" Spacing="20" Name="ButtonOptions" Classes="ButtonOptions">
@@ -37,8 +34,8 @@
                 </Button>
                 <Button DockPanel.Dock="Right" Classes="RemoveProductButton" Content="Quitar Produto"
                         Click="RemoveProductButton" />
-                <ComboBox SelectedIndex="0" Classes="ChangeTable"
-                          SelectionChanged="ChangeMinMaxTable_OnSelectionChanged" Name="SchedComboBox"
+                <ComboBox SelectedIndex="{Binding SelectedLimitIndex}" Classes="ChangeTable"
+                          Name="SchedComboBox"
                           Background="#10DBDBDA" HorizontalAlignment="Center">
                     <ComboBoxItem Content="Dias úteis" />
                     <ComboBoxItem Content="Finais de Semana" />
@@ -52,6 +49,8 @@
                       IsReadOnly="True"
                       IsScrollInertiaEnabled="True"
                       Name="ProductsDataGrid"
+                      ItemsSource="{Binding Items}"
+                      IsVisible="{Binding !IsEmpty}"
                       GridLinesVisibility="Horizontal"
                       VerticalAlignment="Stretch"
                       MaxHeight="800">
@@ -80,6 +79,14 @@
                     <DataGridTextColumn Header="Total" Width="*" Binding="{Binding Total}" />
                 </DataGrid.Columns>
             </DataGrid>
+            <controls:EmptyState IsVisible="{Binding IsEmpty}"
+                                 IconPath="/Assets/Icons/SVG/IconAddProduct.svg"
+                                 Title="Nenhum produto adicionado"
+                                 Description="{Binding EmptyDescription}" />
+            <controls:EmptyState IsVisible="{Binding HasNoSearchResults}"
+                                 IconPath="/Assets/Icons/SVG/IconSearch.svg"
+                                 Title="Nenhum produto encontrado"
+                                 Description="Nenhum produto corresponde à busca. Tente outro GTIN ou nome." />
         </StackPanel>
         <controls:AnimatedPopup x:Name="AddPopup"
                                 PlacementMode="Absolute"

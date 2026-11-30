@@ -14,16 +14,13 @@ using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using DynamicData;
-using Rango.App.Controllers;
 using Rango.App.Controls;
 using Rango.Business.Models;
 using Rango.App.ViewModels;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using ReactiveUI;
-using OrderCtrl = Rango.App.Controllers.OrderController;
+using CommunityToolkit.Mvvm.Input;
 using Rango.Business.Enums;
 
 namespace Rango.App.Views;
@@ -63,34 +60,7 @@ public partial class OrderHomeView : UserControl
             }
         };
 
-        InitMethods();
-        //Database.DatabaseRestored += () =>
-        //{
-        //    Dispatcher.UIThread.Post(InitMethods); 
-        //    Dispatcher.UIThread.Post(() =>
-        //    {
-        //        UpdateOrders();
-        //    });
-        //};    
-    }
-
-    private void InitMethods()
-    {
-        //Database.OrdersList.CollectionChanged += UpdateOrdersAndShowPopupIfNotEditable;
-    }
-
-    private void UpdateOrdersAndShowPopupIfNotEditable(object sender,NotifyCollectionChangedEventArgs e)
-    {
-        // TODO(remap): OrderHomeViewModel.IsEditable foi comentado
-        //if (!OrderHomeViewModel.IsEditable) return;
-            
-        Dispatcher.UIThread.Post(() =>
-        {
-            AddPopup.IsOpen = true;
-            AddProdLabel.Content = "Pedido Editado!";
-            ContentAddTextBlock.Text = $"O Pedido foi atualizado com sucesso!";
-        }, DispatcherPriority.Background);
-        UpdateOrders();
+        // TODO: Recarregar os pedidos quando forem alterados e, em caso de edição, exibir o AddPopup "Pedido Editado!".
     }
 
     private void unSelectButton()
@@ -112,31 +82,24 @@ public partial class OrderHomeView : UserControl
         selectButton(btn);
     }
 
-    private async void UpdateOrders()
+    private void UpdateOrders()
     {
         OrderCardsPanel.Children.Clear();
-        var ordersList = await OrderController.FindOrders();
-        if (ordersList is null) return;
-        // TODO(remap): OrderHomeViewModel.OrderToCard foi comentado
-        //foreach (Orders order in ordersList)
-        //    OrderCardsPanel.Children.Add(_vm.OrderToCard(order));
+        // TODO: Buscar todos os pedidos (via service de Orders) e adicionar um OrderCards por pedido em OrderCardsPanel.
     }
 
-    private async void UpdateOrders(OrderStatusEnum? orderStatus)
+    private void UpdateOrders(OrderStatusEnum? orderStatus)
     {
         if (orderStatus is null) return;
 
-        var searchOrders = await OrderCtrl.FindOrders((OrderStatusEnum)orderStatus);
         OrderCardsPanel.Children.Clear();
-        //foreach (Orders order in searchOrders)
-        //    OrderCardsPanel.Children.Add(_vm.OrderToCard(order));
+        // TODO: Buscar os pedidos filtrados por orderStatus e adicionar um OrderCards por pedido em OrderCardsPanel.
     }
 
     private void UpdateOrders(IEnumerable<Orders> searchedList)
     {
         OrderCardsPanel.Children.Clear();
-        //foreach (Orders order in searchedList)
-        //    OrderCardsPanel.Children.Add(_vm.OrderToCard(order));
+        // TODO: Adicionar um OrderCards por pedido de searchedList em OrderCardsPanel.
     }
 
     private void AllOrders_OnClick(object sender, RoutedEventArgs e)
@@ -170,22 +133,8 @@ public partial class OrderHomeView : UserControl
 
         try
         {
-            //var newOrder = await manageOrdersView.GetOrder();
-
-            //if (newOrder.FoodsOrder.Count == 0)
-            //    throw new Exception("Lista de pratos pedidos está vazia!");
-
-            //Dispatcher.UIThread.Post(() =>
-            //{
-                
-            //    var lastId = new string(newOrder.Id.TakeLast(4).ToArray());
-            //    AddPopup.IsOpen = true;
-            //    AddProdLabel.Content = "Novo Pedido Adicionado!";
-            //    ContentAddTextBlock.Text = $"Pedido de Id '#{lastId}' foi adicionado!";
-            //}, DispatcherPriority.Background);
-
-
-            OrderCtrl.AddNewOrder(new Orders());
+            // TODO: Obter o pedido (manageOrdersView.GetOrder()), validar que possui pratos, persistir (via service de Orders)
+            //       e exibir o AddPopup "Novo Pedido Adicionado!" com os 4 últimos dígitos do Id.
             if (_selectedButton.Name == "AllOrdersButton")
                 OrderSelected?.Invoke(null);
         }
@@ -216,12 +165,8 @@ public partial class OrderHomeView : UserControl
             return;
         }
 
-        var tableNumber = int.TryParse(keyword, out int tbl);
+        // TODO: Se keyword for numérico, filtrar pedidos pelo número da mesa; caso contrário, pelo final do Id.
         IEnumerable<Orders> searchedList = new List<Orders>();
-        //if (tableNumber)
-        //    searchedList = OrderCtrl.OrdersList.Where(o => o.TableNumber.ToString().Contains($"{tbl}"));
-        //else
-        //    searchedList = OrderCtrl.OrdersList.Where(o => o.Id.ToLower().EndsWith(keyword.ToLower()));
 
         UpdateOrders(searchedList);
     }
@@ -230,7 +175,7 @@ public partial class OrderHomeView : UserControl
     {
         FoodMenuViewPanel.Classes.Add("OpenFoodMenuView");
         
-        FoodMenuView.ExitButton.Command = ReactiveCommand.Create(() =>
+        FoodMenuView.ExitButton.Command = new RelayCommand(() =>
         {
             FoodMenuViewPanel.Classes.Remove("OpenFoodMenuView");
         });
@@ -253,10 +198,6 @@ public partial class OrderHomeView : UserControl
         var result = await msgBox.ShowAsync().ConfigureAwait(false);
         if (result == ButtonResult.No) return;
 
-        Dispatcher.UIThread.Post(() =>
-        {
-            OrderCtrl.DeleteClosedOrders();
-           // UpdateOrders(OrderStatusEnum.Closed);
-        });
+        // TODO: Excluir todos os pedidos com status CLOSED (via service de Orders) e recarregar a lista.
     }
 }

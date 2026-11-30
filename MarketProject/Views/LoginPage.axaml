@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Rango.App.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -30,7 +30,7 @@
                         <ThemeVariantScope RequestedThemeVariant="Light">
                             <TextBox Name="txtUser" Width="600" Height="50" CornerRadius="7" Foreground="Black"
                                      Background="White" FontSize="18" BorderBrush="#DBDBDA" BorderThickness="2"
-                                     Watermark="Usuário..." VerticalContentAlignment="Center" TabIndex="0" />
+                                     Watermark="E-mail..." VerticalContentAlignment="Center" TabIndex="0" />
                         </ThemeVariantScope>
                     </StackPanel>
                     <StackPanel Margin="0 30 0 0">

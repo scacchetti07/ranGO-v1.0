@@ -10,9 +10,6 @@
         FontFamily="{StaticResource FilsonPro}"
         Width="1142"
         Height="564">
-    <Window.DataContext>
-        <vm:SupplyAddViewModel />
-    </Window.DataContext>
 
     <Grid ColumnDefinitions="Auto, Auto" RowDefinitions="Auto, Auto" Margin="50 27">
         <TextBlock Name="SupplyAddTitle" Text="Cadastro de Fornecedores" FontWeight="Bold" FontSize="30" />
@@ -27,16 +24,18 @@
             <Label Content="CNPJ: " Margin="-2 15 0 0" />
             <MaskedTextBox Width="265" Mask="00.000.000/0000-00"
                            Text="{Binding Cnpj, UpdateSourceTrigger=PropertyChanged}" Name="CnpjMaskedTextBox"
-                           TextChanged="CnpjMaskedTextBox_OnTextChanged" />
+                           IsEnabled="{Binding !IsEditMode}" />
 
             <!-- Name Text -->
             <Label Content="Nome: " />
-            <TextBox Width="443" Name="NameTextBox" />
+            <TextBox Width="443" Name="NameTextBox" Text="{Binding Name}" MaxLength="255" />
 
             <!-- Products AutoText -->
-            <Label Content="Produtos Fornecidos: *" />
+            <Label Content="Produtos Fornecidos:" />
             <AutoCompleteBox Width="443" Watermark="Selecione algum Produto" x:Name="ProductsAutoCompleteBox"
                              HorizontalAlignment="Left"
+                             ItemsSource="{Binding AvailableProductNames}"
+                             FilterMode="Contains"
                              KeyDown="ProductsAutoCompleteBox_OnKeyDown"
                              Text="{Binding ProductName, UpdateSourceTrigger=PropertyChanged}" />
             <WrapPanel Name="TagContentStackPanel" MaxWidth="500" Orientation="Horizontal" HorizontalAlignment="Left" />
@@ -45,14 +44,14 @@
                 <!-- Data AutoText -->
                 <StackPanel>
                     <Label Content="Prazo de entrega:" />
-                    <TextBox Width="177" Name="DateLimitTextBox" Watermark="0 dias" MaxLength="2" />
+                    <TextBox Width="177" Name="DateLimitTextBox" Watermark="0 dias" MaxLength="2"
+                             Text="{Binding Deadline}" />
                 </StackPanel>
 
                 <!-- CEP AutoText -->
                 <StackPanel Grid.Column="1" Margin="69 0 0 0">
                     <Label Content="CEP:" />
                     <MaskedTextBox Width="197" Mask="00000-000" Name="CepMaskedTextBox"
-                                   TextChanged="CepMaskedTextBox_OnTextChanged"
                                    Text="{Binding Cep, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
             </Grid>
@@ -60,16 +59,26 @@
 
         <StackPanel Grid.Column="1" Grid.Row="1" Classes="ProductRegisterStyle" Margin="134 0 0 0">
             <!-- Address Text -->
-            <Label Content="Endereço: *" Margin="-2 15 0 0" />
-            <TextBox Width="443" Name="AddressTextBox" />
+            <Grid ColumnDefinitions="Auto, Auto">
+                <StackPanel>
+                    <Label Content="Endereço: *" Margin="-2 15 0 0" />
+                    <TextBox Width="330" Name="AddressTextBox" Text="{Binding Street}" MaxLength="255" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="23 0 0 0">
+                    <Label Content="Nº: *" Margin="-2 15 0 0" />
+                    <TextBox Width="90" Name="NumberTextBox" Text="{Binding Number}" MaxLength="5" />
+                </StackPanel>
+            </Grid>
 
             <!-- Phone MaskText -->
             <Label Content="Telefone:" Margin="-2 15 0 0" />
             <StackPanel Orientation="Horizontal" Spacing="95">
-                <MaskedTextBox Width="265" Mask="(00) 0000-0000" Name="PhoneMaskedTextBox" />
+                <MaskedTextBox Width="265" Mask="(00) 0000-0000" Name="PhoneMaskedTextBox"
+                               Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" />
                 <ComboBox Name="PhoneType" Width="80" Height="50" ToolTip.Tip="Defina o modelo do telefone"
                           VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
-                          SelectionChanged="PhoneType_OnSelectionChanged" SelectedIndex="0">
+                          SelectionChanged="PhoneType_OnSelectionChanged"
+                          SelectedIndex="{Binding PhoneTypeIndex}">
                     <ComboBoxItem>
                         <Svg Path="/Assets/Icons/SVG/IconPhone.svg" Width="28" Height="28" ToolTip.Tip="Empresarial"
                              Css="path {fill: #000000; }" />
@@ -88,7 +97,8 @@
 
             <!-- Buttons Add and clean -->
             <StackPanel Orientation="Horizontal" Classes="ProductRegisterButtons" HorizontalAlignment="Left">
-                <Button Content="Adicionar" Name="AddButton" Background="#3374B9" Click="AddSupplyButton_OnClick" />
+                <Button Content="{Binding SubmitButtonText}" Name="AddButton" Background="#3374B9"
+                        Command="{Binding SaveCommand}" />
                 <Button Content="Limpar" Name="ClearButton" Background="#D87249" Click="CleanText_OnClick" />
             </StackPanel>
         </StackPanel>

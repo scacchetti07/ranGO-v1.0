@@ -9,7 +9,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using Rango.App.Controllers;
 using Rango.App.Controls;
 using Rango.App.Extensions;
 using Rango.Business.Models;
@@ -60,8 +59,7 @@ public partial class ManageOrdersView : Window
             e.Handled = true;
         }, RoutingStrategies.Tunnel);
 
-        // TODO(remap): Database não existe mais
-        //FoodsAutoCompleteBox.ItemsSource = Database.FoodsMenuList.Select(f => f.FoodName);
+        // TODO: Preencher com os nomes de todos os pratos do cardápio (via service de Dishes).
         FoodsAutoCompleteBox.ItemsSource = new List<string>();
     }
 
@@ -79,23 +77,9 @@ public partial class ManageOrdersView : Window
 
     private async Task EditOrdersAsync(string id)
     {
-        var selectedOrders = OrderController.FindOrders(id);
         AddNewOrderButton.Content = "Editar";
-        TableNumberTextBox.Text = selectedOrders.TableNumber;
-        // TODO(remap): WaiterName, OrderStatus, FoodsOrder, FoodDescription e _vm.OrderStatus não existem mais
-        //WaiterNameTextBox.Text = selectedOrders.WaiterName;
-        //_vm.OrderStatus = selectedOrders.OrderStatus;
-        //List<Dishes> foods = (await FoodMenuController.FindFoodsByOrders(selectedOrders.FoodsOrder)).ToList();
-        //foreach (var food in foods)
-        //{
-        //    AutoCompleteSelectedFoodsList.Add(food);
-        //    TagContentStackPanel.Children.Add(GenereteAutoCompleteTag(food));
-
-        //    var itemSource = FoodsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
-        //    itemSource.Remove(food.FoodName);
-        //    FoodsAutoCompleteBox.ItemsSource = itemSource;
-        //}
-        //FoodDescriptionTextBox.Text = selectedOrders.FoodDescription;
+        // TODO: Buscar o pedido pelo id (via service de Orders) e preencher mesa, garçom, detalhes e status;
+        //       para cada prato do pedido, adicionar em AutoCompleteSelectedFoodsList, criar a tag e removê-lo do ItemsSource.
         await Task.CompletedTask;
     }
     private async void AddNewOrder_OnClick(object sender, RoutedEventArgs e)
@@ -109,9 +93,6 @@ public partial class ManageOrdersView : Window
             if (int.Parse(TableNumberTextBox.Text) < 1)
                 throw new Exception("O número da mesa deve ser superior a 0.");
             
-            // TODO(remap): construtor antigo de Orders não existe mais
-            //var newOrder = new Orders(int.Parse(TableNumberTextBox.Text!), WaiterNameTextBox.Text,
-            //    AutoCompleteSelectedFoodsList.Select(f => f.Id).ToList(), OrderStatusEnum.New, FoodDescriptionTextBox.Text);
             var newOrder = new Orders
             {
                 TableNumber = TableNumberTextBox.Text,
@@ -122,17 +103,11 @@ public partial class ManageOrdersView : Window
             
             if (_editUserId is not null)
             {
-                // TODO(remap): Id agora é Guid; _vm.OrderStatus e OrderHomeViewModel.IsEditable foram comentados
-                //newOrder.Id = _editUserId;
-                //newOrder.OrderStatus = _vm.OrderStatus;
-                OrderController.EditOrder(newOrder);
-                //OrderHomeViewModel.IsEditable = true;
+                // TODO: Manter o Id e o status atuais do pedido e persistir a edição (via service de Orders), depois disparar OrderAdded.
                 Close();
-                //OrderAdded?.Invoke(newOrder);
                 return;
             }
 
-            //OrderHomeViewModel.IsEditable = false;
             _task.TrySetResult(newOrder);
             Close();
         }
@@ -192,16 +167,16 @@ public partial class ManageOrdersView : Window
             FoodsAutoCompleteBox.Text
         ];
 
-    private async void FoodsAutoCompleteBox_OnKeyDown(object sender, KeyEventArgs e)
+    private void FoodsAutoCompleteBox_OnKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter) return; 
+        if (e.Key != Key.Enter) return;
 
-        Dishes food = await FoodMenuController.FindFoodMenuByNameAsync(FoodsAutoCompleteBox.Text);
+        // TODO: Buscar o prato pelo nome digitado em FoodsAutoCompleteBox.Text (via service de Dishes).
+        Dishes? food = null;
         if (food is null || AutoCompleteSelectedFoodsList.Any(p => p.Id == food.Id)) return;
 
         AutoCompleteSelectedFoodsList.Add(food);
         var itemSource = FoodsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
-        //itemSource.Remove(food.FoodName);
         itemSource.Remove(food.Name);
         FoodsAutoCompleteBox.ItemsSource = itemSource;
 
@@ -211,7 +186,6 @@ public partial class ManageOrdersView : Window
 
     public Border GenereteAutoCompleteTag(Dishes food)
     {
-        //Label label = new() { Content = food.FoodName };
         Label label = new() { Content = food.Name };
         Image image = new();
         StackPanel stackPanel = new() { Children = { label, image } };
@@ -227,7 +201,6 @@ public partial class ManageOrdersView : Window
             TagContentStackPanel.Children.Remove(border);
 
             var itemSource = FoodsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
-            //itemSource.Add(food.FoodName);
             itemSource.Add(food.Name);
             FoodsAutoCompleteBox.ItemsSource = itemSource;
         };

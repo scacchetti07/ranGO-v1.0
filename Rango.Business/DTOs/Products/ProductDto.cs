@@ -14,6 +14,7 @@ public record ProductDto(
     MeasureUnity Measure, 
     DateOnly Validity, 
     List<LimitsDto> Limits,
-    double Quantity = 0, 
+    Guid RestaurantId,
+    decimal Quantity = 0,
     string? Description = null)
 {}

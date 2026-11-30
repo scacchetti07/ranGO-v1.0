@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,7 +6,6 @@ using System.Runtime.InteropServices.JavaScript;
 using vmOptions = Rango.App.ViewModels.OptionsViewModel;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using DynamicData;
 
 namespace Rango.App.Controls;
 

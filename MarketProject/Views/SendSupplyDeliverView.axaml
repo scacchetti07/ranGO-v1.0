@@ -2,8 +2,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="400"
+        xmlns:vm="clr-namespace:Rango.App.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="534" d:DesignHeight="400"
         x:Class="Rango.App.Views.SendSupplyDeliverView"
+        x:DataType="vm:SendSupplyDeliverViewModel"
         Title="Definir Entrega - ranGO!"
         WindowStartupLocation = "CenterScreen"
         ExtendClientAreaChromeHints="NoChrome"
@@ -27,19 +29,22 @@
         </StackPanel>
         <StackPanel Grid.Row="1" Classes="ProductRegisterStyle DeliverSupplyTextName">
             <Label Content="Nome do Fornecedor: " />
-            <AutoCompleteBox Name="SupplyNameAutoCompleteBox" TextChanged="SupplyNameAutoCompleteBox_OnTextChanged" />
+            <AutoCompleteBox Name="SupplyNameAutoCompleteBox"
+                             ItemsSource="{Binding SupplierNames}"
+                             FilterMode="Contains"
+                             Text="{Binding SupplierName, UpdateSourceTrigger=PropertyChanged}" />
         </StackPanel>
         <StackPanel Grid.Row="2" Orientation="Horizontal" Classes="ProductRegisterStyle" Spacing="113">
             <StackPanel>
                 <Label Content="Prazo: " />
-                <TextBox Width="120" IsEnabled="False" Name="DeliverTextBox" />
+                <TextBox Width="120" IsEnabled="False" Name="DeliverTextBox" Text="{Binding DeadlineText, Mode=OneWay}" />
             </StackPanel>
             <StackPanel>
                 <Label Content="CNPJ: " />
-                <TextBox Width="210" Name="CnpjTextBox" IsEnabled="False" />
+                <TextBox Width="210" Name="CnpjTextBox" IsEnabled="False" Text="{Binding CnpjText, Mode=OneWay}" />
             </StackPanel>
         </StackPanel>
         <Button Grid.Row="3" HorizontalAlignment="Center" Classes="DeliverSupplyButton" Content="Definir Entrega"
-                Click="DeliverSupplyButton_OnClick" />
+                Command="{Binding DeclareCommand}" />
     </Grid>
 </Window>

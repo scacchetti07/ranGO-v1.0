@@ -23,7 +23,7 @@
                 <TextBlock Name="DashboardCardMainContent" Text="0 DIAS" />
             </StackPanel>
             <Border />
-            <Button Name="BackupButton" Classes="DoBackupDashboardButton" Content="Realizar Novo Backup" Command="{Binding DoRangoBackup}"/>
+            <Button Name="BackupButton" Classes="DoBackupDashboardButton" Content="Realizar Novo Backup" Command="{Binding DoRangoBackupCommand}"/>
         </StackPanel>
     </Border>
 </UserControl>

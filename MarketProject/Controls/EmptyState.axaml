@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:Rango.App.Controls"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="300"
+             x:Class="Rango.App.Controls.EmptyState"
+             x:DataType="controls:EmptyState"
+             HorizontalAlignment="Stretch">
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" Margin="0 90 0 0">
+        <Svg Path="{Binding IconPath, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}"
+             Width="56" Height="56" Opacity="0.6" HorizontalAlignment="Center" />
+        <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}"
+                   FontSize="26" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center" />
+        <TextBlock Text="{Binding Description, RelativeSource={RelativeSource AncestorType=controls:EmptyState}}"
+                   FontSize="18" Opacity="0.7" HorizontalAlignment="Center" TextAlignment="Center"
+                   TextWrapping="Wrap" MaxWidth="600" />
+    </StackPanel>
+</UserControl>

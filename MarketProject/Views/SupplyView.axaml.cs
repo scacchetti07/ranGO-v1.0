@@ -1,175 +1,144 @@
-﻿using System.Collections.Specialized;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Microsoft.Extensions.DependencyInjection;
+using MsBox.Avalonia.Enums;
+using Rango.App.Helpers;
+using Rango.App.ViewModels;
+using Rango.Business.Models;
 
 namespace Rango.App.Views;
 
 public partial class SupplyView : UserControl
 {
+    private SupplyViewModel? ViewModel => DataContext as SupplyViewModel;
+
     public SupplyView()
     {
         InitializeComponent();
-        //SupplyDataGrid.ItemsSource = Database.SupplyList.Select(SupplyViewModel.SuppliesToDataGrid);
+        // O ServiceProvider só é alcançável via FindResource depois que a view entra na árvore visual
+        Loaded += async (_, _) => await LoadSuppliersAsync();
 
-        //InitMethods();
-        //Database.DatabaseRestored += () =>
-        //{
-        //    Dispatcher.UIThread.Post(InitMethods);
-        //    UpdateSupplyDatagrid(null,null);
-        //};
-        
-        //if (Database.SupplyList.Select(s => s.InDeliver).FirstOrDefault())
-        //    SendSupplyDeliverButton.Classes.Add("DefineSupplyDeliverButtonToolTip");
-        //else
-        //    SendSupplyDeliverButton.Classes.Remove("DefineSupplyDeliverButtonToolTip");
     }
 
-    private void InitMethods()
+    private async Task LoadSuppliersAsync()
     {
-        // Resolução do Erro: Call Invalid Thread
-        //Database.SupplyList.CollectionChanged += UpdateSupplyDatagrid;
-        //Database.ProductsList.CollectionChanged += UpdateSupplyDatagrid;
+        // Sem popups no carregamento: lista vazia ou falha aparecem no estado vazio da própria tela
+        // O DataContext herdado do HomeView não é nulo, por isso a checagem é pelo tipo do ViewModel
+        if (ViewModel is null)
+            DataContext = GetService<SupplyViewModel>();
+        await ViewModel!.LoadSuppliersAsync();
     }
 
-    private void UpdateSupplyDatagrid(object sender, NotifyCollectionChangedEventArgs e)
+    private async void AddSupply_OnClick(object? sender, RoutedEventArgs e)
     {
-        //Dispatcher.UIThread.Post(() =>
-        //{
-        //    SupplyDataGrid.ItemsSource = new List<SupplyDataGrid>();
-        //    IEnumerable<Suppliers> list = (sender as ObservableCollection<Suppliers>) ?? (IEnumerable<Suppliers>)Database.SupplyList.ToList();
-        //    SupplyDataGrid.ItemsSource = list.Select(SupplyViewModel.SuppliesToDataGrid);
-        //}, DispatcherPriority.Background);
+        await OpenSupplyAddViewAsync(null, name =>
+        {
+            AddPopup.IsOpen = true;
+            AddProdLabel.Content = "Novo Fornecedor Adicionado!";
+            ContentAddTextBlock.Text = $"Fornecedor '{name}' foi adicionado com sucesso!";
+        });
     }
 
-    private async void AddSupply_OnClick(object sender, RoutedEventArgs e)
+    private async void EditSupply_OnClick(object? sender, RoutedEventArgs e)
     {
-        //SupplyAddView addNewSupplyView = new()
-        //{
-        //    Title = "Cadastro de Fornecedores",
-        //    WindowStartupLocation = WindowStartupLocation.CenterScreen,
-        //ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome,
-        //    ExtendClientAreaToDecorationsHint = true,
-        //    CanResize = false,
-        //    ShowInTaskbar = false,
-        //    SizeToContent = SizeToContent.WidthAndHeight
-        //};
-        //addNewSupplyView.SupplyAdded += (supply) =>
-        //{
-        //    AddPopup.IsOpen = true;
-        //    AddProdLabel.Content = "Novo Fornecedor Adicionado!";
-        //    ContentAddTextBlock.Text = $"O Fornecedor '{supply.Name}' foi adicionado com sucesso!";
-        //};
-        //await addNewSupplyView.ShowDialog((Window)this.Parent!.Parent!.Parent!.Parent!).ConfigureAwait(false);
+        var row = SupplyDataGrid.SelectedItems.Cast<SupplyDataGrid>().FirstOrDefault();
+        var supplier = row is null ? null : ViewModel?.FindSupplier(row);
+        if (supplier is null)
+        {
+            await WarnNoSelection();
+            return;
+        }
+
+        await OpenSupplyAddViewAsync(supplier, name =>
+        {
+            AddPopup.IsOpen = true;
+            AddProdLabel.Content = "Fornecedor Editado!";
+            ContentAddTextBlock.Text = $"O Fornecedor '{name}' foi editado com sucesso!";
+        });
     }
 
-    private async void DeleteSupply_OnClick(object sender, RoutedEventArgs e)
+    private async void DeleteSupply_OnClick(object? sender, RoutedEventArgs e)
     {
-        //var supplies = SupplyDataGrid.SelectedItems.Cast<SupplyDataGrid>().FirstOrDefault();
-        //var selectedSupply = Supplyctrl.FindSupplyByCnpj(supplies.Cnpj);
+        var row = SupplyDataGrid.SelectedItems.Cast<SupplyDataGrid>().FirstOrDefault();
+        if (row is null || ViewModel is null)
+        {
+            await WarnNoSelection();
+            return;
+        }
 
-        //var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-        //{
-        //    ContentHeader = "Excluir produto do estoque",
-        //    ContentMessage = $"Você realmente deseja excluir \"{selectedSupply.Name}\" do estoque em definitivo?",
-        //    ButtonDefinitions = ButtonEnum.YesNo,
-        //    Icon = Icon.Warning,
-        //    CanResize = false,
-        //    ShowInCenter = true,
-        //    SizeToContent = SizeToContent.WidthAndHeight,
-        //    WindowStartupLocation = WindowStartupLocation.CenterScreen,
-        //SystemDecorations = SystemDecorations.BorderOnly
-        //});
-        //var result = await msgBox.ShowAsync().ConfigureAwait(false);
-        //if (result == ButtonResult.No) return;
-        //Supplyctrl.DeleteSupply(selectedSupply);
-        
-        //Dispatcher.UIThread.Post(() =>
-        //{
-        //    DeletePopup.IsOpen = true;
-        //    DeleteProdLabel.Content = "Fornecedor Removido!";
-        //    ContentDeleteTextBlock.Text = $"O '{selectedSupply.Name}' foi removido do estoque com sucesso!"; 
-        //},DispatcherPriority.Background);
+        var confirm = await RangoWarn.CreateYesNo("Excluir fornecedor",
+            $"Você realmente deseja excluir \"{row.Name}\" em definitivo?").ShowAsync();
+        if (confirm == ButtonResult.No) return;
+
+        var response = await ViewModel.DeleteAsync(row);
+        if (!response.isValid)
+        {
+            await RangoWarn.Create("Erro ao excluir fornecedor", response.message, MessageBoxFlags.ERROR).ShowAsync();
+            return;
+        }
+
+        DeletePopup.IsOpen = true;
+        DeleteProdLabel.Content = "Fornecedor Removido!";
+        ContentDeleteTextBlock.Text = $"O fornecedor '{row.Name}' foi removido com sucesso!";
     }
 
-    private async void EditSupply_OnClick(object sender, RoutedEventArgs e)
+    private async Task OpenSupplyAddViewAsync(Suppliers? supplier, System.Action<string> onSaved)
     {
-        //var supplies = SupplyDataGrid.SelectedItems.Cast<SupplyDataGrid>().FirstOrDefault();
-        //if (supplies is null) return;
-        //var selectedSupply = Supplyctrl.FindSupplyByCnpj(supplies.Cnpj);
+        SupplyAddView supplyAddView = new(GetService<SupplyAddViewModel>(), supplier)
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            ExtendClientAreaChromeHints = Avalonia.Platform.ExtendClientAreaChromeHints.NoChrome,
+            ExtendClientAreaToDecorationsHint = true,
+            CanResize = false,
+            ShowInTaskbar = false,
+            SizeToContent = SizeToContent.WidthAndHeight
+        };
+        supplyAddView.SupplyAdded += async name =>
+        {
+            onSaved(name);
+            await LoadSuppliersAsync();
+        };
 
-        //SupplyAddView editSupply = new(selectedSupply)
-        //{
-        //    Title = "Cadastro de Fornecedores",
-        //    WindowStartupLocation = WindowStartupLocation.CenterScreen,
-        //ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome,
-        //    ExtendClientAreaToDecorationsHint = true,
-        //    CanResize = false,
-        //    ShowInTaskbar = false,
-        //    SizeToContent = SizeToContent.WidthAndHeight
-        //};
-        //editSupply.SupplyAdded += (supply) =>
-        //{
-        //    if (supply is null) return;
-        //    AddPopup.IsOpen = true;
-        //    AddProdLabel.Content = "Fornecedor Editado!";
-        //    ContentAddTextBlock.Text = $"O Fornecedor '{supply.Name}' foi editado com sucesso!";
-        //};
-        //await editSupply.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!).ConfigureAwait(false);
+        await supplyAddView.ShowDialog((Window)TopLevel.GetTopLevel(this)!);
     }
 
-    private void SearchTextBox_OnTextChanged(object sender, TextChangedEventArgs e)
+    private async void SendSupplyDeliverButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        //var keyword = SearchTextBox.Text;
-        //if (keyword.Length < 1)
-        //{
-        //    SupplyDataGrid.ItemsSource = Database.SupplyList!
-        //        .Select(SupplyViewModel.SuppliesToDataGrid);
-        //    return;
-        //}
+        if (ViewModel is null) return;
 
-        //var regexPattern = new Regex("@[./-]|\\d");
+        // Só existe uma entrega por vez: a atual precisa ser encerrada antes de definir outra
+        if (ViewModel.SupplierInDelivery is { } current)
+        {
+            var confirm = await RangoWarn.CreateYesNo("Entrega em andamento",
+                $"O fornecedor \"{current.DisplayName}\" já está com uma entrega em andamento.\n" +
+                "Deseja encerrá-la para definir uma nova entrega?").ShowAsync();
+            if (confirm == ButtonResult.No) return;
 
-        //IEnumerable<Suppliers> searchedList;
-        //if (regexPattern.IsMatch(keyword))
-        //    searchedList = Database.SupplyList.Where(p => p.Cnpj.Contains(keyword));
-        //else
-        //    searchedList =
-        //        Database.SupplyList.Where(p => p.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase));
+            var finished = await ViewModel.FinishDeliveryAsync();
+            if (!finished.isValid)
+            {
+                await RangoWarn.Create("Erro ao encerrar entrega", finished.message, MessageBoxFlags.ERROR).ShowAsync();
+                return;
+            }
+        }
 
-        //SupplyDataGrid.ItemsSource = searchedList!.Select(SupplyViewModel.SuppliesToDataGrid);
+        var deliverView = new SendSupplyDeliverView(GetService<SendSupplyDeliverViewModel>());
+        deliverView.DeliveryDeclared += async name =>
+        {
+            AddPopup.IsOpen = true;
+            AddProdLabel.Content = "Entrega definida!";
+            ContentAddTextBlock.Text = $"O fornecedor '{name}' foi definido como entrega.";
+            await LoadSuppliersAsync();
+        };
+        await deliverView.ShowDialog((Window)TopLevel.GetTopLevel(this)!);
     }
 
-    private async void SendSupplyDeliverButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        //var deliverSupply = SupplyController.SupplyList.Where(s => s.InDeliver).FirstOrDefault();
-        //if (deliverSupply is not null)
-        //{
-        //    var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-        //    {
-        //        ContentHeader = "Já foi definido uma entrega!",
-        //        ContentMessage = $"Uma entrega realizada pelo fornecedor {deliverSupply.Name} já está em andamento. Você quer removê-lo?",
-        //        ButtonDefinitions = ButtonEnum.YesNo,
-        //        Icon = Icon.Warning,
-        //        CanResize = false,
-        //        ShowInCenter = true,
-        //        SizeToContent = SizeToContent.WidthAndHeight,
-        //        WindowStartupLocation = WindowStartupLocation.CenterScreen,
-        //SystemDecorations = SystemDecorations.BorderOnly
-        //    });
-        //    var result = await msgBox.ShowAsync();
-        //    if (result == ButtonResult.No) return;
-        //    deliverSupply.InDeliver = false;
-        //    Supplyctrl.UpdateSupply(deliverSupply);
-        //}
+    private static async Task WarnNoSelection()
+        => await RangoWarn.Create("Nenhum fornecedor selecionado",
+            "Selecione um fornecedor na tabela para continuar.", MessageBoxFlags.INFO).ShowAsync();
 
-        //SendSupplyDeliverView sendSupplyDeliverView = new();
-        //sendSupplyDeliverView.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!);
-        //sendSupplyDeliverView.SendSupply += (supply) =>
-        //{
-        //    if (supply is null) return;
-        //    AddPopup.IsOpen = true;
-        //    AddProdLabel.Content = "Fornecedor adicionado como entrega!!";
-        //    ContentAddTextBlock.Text = $"O Fornecedor '{supply.Name}' foi adicionado na entrega!";
-        //};
-    }
+    private T GetService<T>() where T : notnull
+        => ((ServiceProvider)this.FindResource(typeof(ServiceProvider))!).GetRequiredService<T>();
 }
