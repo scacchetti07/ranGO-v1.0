@@ -25,10 +25,6 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var collection = new ServiceCollection();
-        // TODO(remap): o provider era construído antes de registrar os serviços (GetRequiredService falhava)
-        //var services = collection.BuildServiceProvider();
-        //var vm = services.GetRequiredService<LoginPageViewModel>();
-
         var env = Environment.GetEnvironmentVariable("DOTNET_ENVIROMENT") ?? "Production";
 
         Config = new ConfigurationBuilder()
@@ -37,17 +33,14 @@ public partial class App : Application
             .AddJsonFile($"appsettings.{env}.json", optional: true, reloadOnChange: true)
             .Build();
 
-        // TODO(remap): a chave no appsettings.json é "DefaultConnection"
-        //string connectionString = Config.GetConnectionString("Default");
+
         string connectionString = Config.GetConnectionString("DefaultConnection");
         collection.AddCommonServices(connectionString);
 
-        // ViewModels resolvidos via DI (LoginPage usa HomeViewModel)
         collection.AddTransient<LoginPageViewModel>();
         collection.AddTransient<HomeViewModel>();
 
         _provider = collection.BuildServiceProvider();
-        // LoginPage busca o provider via FindResource(typeof(ServiceProvider))
         Resources[typeof(ServiceProvider)] = _provider;
 
         var vm = _provider.GetRequiredService<LoginPageViewModel>();
@@ -58,11 +51,10 @@ public partial class App : Application
             {
                 DataContext = vm
             };
-            // TODO(remap): reativar quando o banco estiver configurado
-            //desktop.Startup += (_, _) =>
-            //{
-            //    _provider.GetRequiredService<RangoContext>();
-            //};
+            desktop.Startup += (_, _) =>
+            {
+                _provider.GetRequiredService<RangoContext>();
+            };
         }
 
         base.OnFrameworkInitializationCompleted();

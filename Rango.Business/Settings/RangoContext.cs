@@ -22,12 +22,12 @@ public class RangoContext : DbContext, IUnitOfWork
     public DbSet<DishProducts> DishProducts { get; set; }
     public DbSet<Categories> Categories { get; set; }
 
-    public async Task BeginTransactionAsync(CancellationToken ct)
+    public async Task BeginTransactionAsync(CancellationToken ct = default)
     {
         _transaction = await Database.BeginTransactionAsync(ct);
     }
 
-    public async Task CommitTransactionAsync(CancellationToken ct)
+    public async Task CommitTransactionAsync(CancellationToken ct = default)
     {
         if (_transaction is null) return;
 
@@ -36,7 +36,7 @@ public class RangoContext : DbContext, IUnitOfWork
         _transaction = null;
     }
 
-    public async Task RollbackTransactionAsync(CancellationToken ct)
+    public async Task RollbackTransactionAsync(CancellationToken ct = default)
     {
         if (_transaction is null) return;
 

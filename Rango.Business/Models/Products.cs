@@ -13,12 +13,17 @@ public class Products
     public MeasureUnity Measure { get; set; }
     public DateOnly Validity { get; set; }
     public double Total { get; set; }
-    public double IsDeleted { get; set; }
+    public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
     [JsonIgnore]
     public Restaurants? Restaurant { get; set; }
+
+    [JsonIgnore]
+    public List<Suppliers>? Suppliers { get; set; }
+
+    public List<ProductLimits>? Limits { get; set; } 
 
     public Products()
     {

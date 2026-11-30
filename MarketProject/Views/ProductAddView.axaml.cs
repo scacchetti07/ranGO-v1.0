@@ -111,11 +111,7 @@ public partial class ProductAddView : Window
     private async void AddProductButton(object sender, RoutedEventArgs e)
     {
         try
-        {
-            long gtinCode = Convert.ToInt64(GtinTextBox.Text);
-            double Prodprice = Convert.ToDouble(PriceTextBox.Text.Replace("_", ""));
-            int total = Convert.ToInt32(QuantityTextBox.Text);
-            
+        {   
             if (MinMaxViewModel.EventsMax <= MinMaxViewModel.EventsMin || MinMaxViewModel.WeekdaysMax <= MinMaxViewModel.WeekdaysMin ||
                 MinMaxViewModel.WeekendsMax <= MinMaxViewModel.WeekendsMin)
                 throw new Exception("Estoque máximo não pode ser inferior ao mínimo.");
@@ -125,13 +121,6 @@ public partial class ProductAddView : Window
 
             if (ValidityDatePicker.SelectedDate.Value < DateTimeOffset.Now)
                 throw new Exception($"A data inserida é inferior a data atual '{DateTime.Now}'!");
-
-            //var newproduct = new Product(gtinCode, NameTextBox.Text, Prodprice,
-            //    (UnitComboBox.SelectedItem as ComboBoxItem).Content.ToString(), ValidityDatePicker.SelectedDate.Value.DateTime.Date,
-            //    new Range<int>(MinMaxViewModel.WeekdaysMin, MinMaxViewModel.WeekdaysMax),
-            //    new Range<int>(MinMaxViewModel.WeekendsMin, MinMaxViewModel.WeekendsMax),
-            //    new Range<int>(MinMaxViewModel.EventsMin, MinMaxViewModel.EventsMax), DescriptionTextBox.Text, total);
-
 
             var newproduct = new Products();
 

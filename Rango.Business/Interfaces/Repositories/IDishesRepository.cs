@@ -1,5 +1,5 @@
 ﻿namespace Rango.Business.Interfaces.Repositories;
 
-public class IDishesRepository
+public interface IDishesRepository
 {
 }
