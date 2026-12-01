@@ -46,23 +46,6 @@ public class AddressesRepository : IAddressesRepository
         return await _context.Addresses.Where(a => a.Id == addressId).FirstOrDefaultAsync();
     }
 
-    /// <summary>A tabela addresses não tem exclusão lógica, então a remoção é sempre definitiva.</summary>
-    public async Task Remove(Addresses address, bool isHardDelete = false)
-    {
-        try
-        {
-            await _context.BeginTransactionAsync();
-            _context.Addresses.Remove(address);
-            await _context.SaveChangesAsync();
-            await _context.CommitTransactionAsync();
-        }
-        catch (Exception)
-        {
-            await _context.RollbackTransactionAsync();
-            throw;
-        }
-    }
-
     public async Task Update(Addresses address)
     {
         try

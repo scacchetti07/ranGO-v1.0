@@ -68,7 +68,7 @@ public partial class SupplyDashboardCard : UserControl
         });
     }
 
-    // Abre o cadastro do fornecedor somente para visualização
+    /// <summary>Abre o cadastro do fornecedor somente para visualização.</summary>
     private async void MoreInfoAboutSupplyButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (CurrentSupply is null) return;

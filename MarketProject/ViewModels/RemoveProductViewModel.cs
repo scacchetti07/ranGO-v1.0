@@ -22,7 +22,7 @@ public partial class RemoveProductViewModel : ViewModelBase
     private readonly IUserSession _session;
     private List<Products> _products = [];
 
-    // Evita que preencher o GTIN a partir do nome (e vice-versa) dispare a busca de novo
+    /// <summary>Evita que preencher o GTIN a partir do nome (e vice-versa) dispare a busca de novo.</summary>
     private bool _isFilling;
 
     /// <summary>Disparado após a baixa, com o produto já atualizado.</summary>
@@ -113,7 +113,6 @@ public partial class RemoveProductViewModel : ViewModelBase
             }
         }
 
-        // O setter valida antes do OnXChanged: revalida com o produto já selecionado
         ValidateProperty(ProductName, nameof(ProductName));
         ValidateProperty(Gtin, nameof(Gtin));
         if (!string.IsNullOrWhiteSpace(Amount))

@@ -43,7 +43,7 @@ public partial class ProductAddViewModel : ViewModelBase
     [ObservableProperty]
     private string _description = string.Empty;
 
-    // Preço digitado no formato brasileiro ("12,50" ou "1.234,50")
+    /// <summary>Preço digitado no formato brasileiro ("12,50" ou "1.234,50").</summary>
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [CustomValidation(typeof(ProductAddViewModel), nameof(ValidatePrice))]
@@ -70,8 +70,7 @@ public partial class ProductAddViewModel : ViewModelBase
     [CustomValidation(typeof(ProductAddViewModel), nameof(ValidateQuantity))]
     private decimal _quantity;
 
-    // Limite de numeric(10,2) no banco. Não usar [Range(typeof(decimal), "...")]: ele converte os
-    // limites com a cultura atual e, em pt-BR, "99999999.99" é inválido (lança ArgumentException).
+    /// <summary>Limite de numeric(10,2) no banco. Não usar [Range(typeof(decimal), "...")]: ele converte os limites com a cultura atual e, em pt-BR, "99999999.99" é inválido (lança ArgumentException).</summary>
     private const decimal MaxStockValue = 99_999_999.99m;
 
     public static ValidationResult? ValidateQuantity(decimal quantity, ValidationContext context)
@@ -92,7 +91,6 @@ public partial class ProductAddViewModel : ViewModelBase
 
     public ObservableCollection<SupplierListDto> Suppliers { get; } = [];
 
-    // TODO: Adicionar "Unidade (un)" quando existir um valor equivalente em MeasureUnity.
     public IReadOnlyList<MeasureOptions> Measures { get; } =
     [
         new MeasureOptions(MeasureUnity.KG, "Quilo (kg)"),
@@ -180,7 +178,6 @@ public partial class ProductAddViewModel : ViewModelBase
             return;
         }
 
-        // Em modo edição o fornecedor não é exibido/alterado
         if (!IsEditMode && SelectedSupplier is null)
         {
             SaveFailed?.Invoke("Selecione um fornecedor existente no sistema!");

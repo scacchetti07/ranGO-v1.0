@@ -1,203 +1,229 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Linq;
-using System.Text;
-using System.Timers;
-using System.Windows.Input;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.LogicalTree;
-using Avalonia.Markup.Xaml;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Rango.App.Controls;
-using Rango.Business.Models;
-using Rango.App.ViewModels;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
+using Microsoft.Extensions.DependencyInjection;
 using MsBox.Avalonia.Enums;
-using CommunityToolkit.Mvvm.Input;
+using Rango.App.Controls;
+using Rango.App.Helpers;
+using Rango.App.ViewModels;
 using Rango.Business.Enums;
+using Rango.Business.Models;
 
 namespace Rango.App.Views;
 
+/// <summary>Tela de pedidos: abas por status, busca, cadastro/edição e painel do cardápio.</summary>
 public partial class OrderHomeView : UserControl
 {
-    private Button? _selectedButton;
-    private ICommand _returnCommand;
-    private OrderHomeViewModel _vm => DataContext as OrderHomeViewModel;
+    private const double CardSlotWidth = 479 + 24;
 
-    public delegate void OrderSelectedChanged(OrderStatusEnum? order);
+    private Button? _selectedTab;
+    private bool _isMenuOpen;
 
-    public event OrderSelectedChanged? OrderSelected;
+    private OrderHomeViewModel? ViewModel => DataContext as OrderHomeViewModel;
 
+    /// <summary>
+    /// Liga os eventos dos cards e do painel do cardápio. Alterar um prato recarrega os pedidos
+    /// (o total dos pedidos abertos pode mudar), e a tela recarrega sempre que volta a ser exibida.
+    /// </summary>
     public OrderHomeView()
     {
         InitializeComponent();
-        toggleSelectedButton(AllOrdersButton);
-        UpdateOrders();
+        SelectTab(AllOrdersButton);
 
-        OrderSelected += (order) =>
+        AddHandler(OrderCards.EditRequestedEvent, OnEditOrderRequested);
+        AddHandler(OrderCards.ViewRequestedEvent, OnViewOrderRequested);
+        AddHandler(OrderCards.AdvanceStatusRequestedEvent, OnAdvanceStatusRequested);
+
+        OrderCardsPanel.SizeChanged += (_, e) => UpdateCardColumns(e.NewSize.Width);
+
+        FoodMenuView.ExitButton.Click += (_, _) => CloseFoodMenu();
+        FoodMenuView.MenuChanged += async (title, message) =>
         {
-            if (order is null)
-                UpdateOrders();
-            else
-                UpdateOrders(order);
-
-            if (order == OrderStatusEnum.CLOSED)
-            {
-                DeleteOrderButton.IsVisible = true;
-                OrderHomeButtons.Margin = new Thickness(243, 0);
-            }
-            else
-            {
-                DeleteOrderButton.IsVisible = false;
-                OrderHomeButtons.Margin = new Thickness(314, 0);
-            }
+            ShowAddPopup(title, message);
+            await ViewModel!.LoadAsync();
         };
 
-        // TODO: Recarregar os pedidos quando forem alterados e, em caso de edição, exibir o AddPopup "Pedido Editado!".
+        Loaded += async (_, _) => await LoadAsync();
     }
 
-    private void unSelectButton()
+    /// <summary>
+    /// Resolve o ViewModel pelo tipo (o DataContext herdado do HomeView não é nulo) e carrega os pedidos
+    /// e, se aberto, o cardápio.
+    /// </summary>
+    private async Task LoadAsync()
     {
-        _selectedButton?.Classes.Remove("IsSelected");
+        if (ViewModel is null)
+            DataContext = GetService<OrderHomeViewModel>();
+        await ViewModel!.LoadAsync();
+        if (_isMenuOpen)
+            await FoodMenuView.LoadAsync();
+    }
+
+    #region Abas de status
+
+    private void StatusTab_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button tab || ViewModel is null) return;
+        SelectTab(tab);
+
+        ViewModel.StatusFilter = tab.Name switch
+        {
+            nameof(NewOrdersButton) => OrderStatusEnum.NEW,
+            nameof(PreparingOrdersButton) => OrderStatusEnum.PREPARING,
+            nameof(InAttendanceOrdersButton) => OrderStatusEnum.IN_ATTENDEMENT,
+            nameof(ClosedOrdersButton) => OrderStatusEnum.CLOSED,
+            _ => null
+        };
+    }
+
+    private void SelectTab(Button tab)
+    {
+        _selectedTab?.Classes.Remove("IsSelected");
         OrderCardsPanel.Classes.Remove("AnimationOrderTransition");
-    }
 
-    private void selectButton(Button? btn)
-    {
-        _selectedButton = btn;
-        _selectedButton!.Classes.Add("IsSelected");
+        _selectedTab = tab;
+        _selectedTab.Classes.Add("IsSelected");
         OrderCardsPanel.Classes.Add("AnimationOrderTransition");
     }
 
-    private void toggleSelectedButton(Button? btn)
+    /// <summary>
+    /// Ajusta quantos cards cabem por linha na largura disponível: a grade ocupa toda a tela com o
+    /// cardápio fechado e se reorganiza quando o painel do cardápio entra.
+    /// </summary>
+    private void UpdateCardColumns(double width)
     {
-        unSelectButton();
-        selectButton(btn);
+        if (OrderCardsPanel.ItemsPanelRoot is UniformGrid grid)
+            grid.Columns = Math.Max(1, (int)(width / CardSlotWidth));
     }
 
-    private void UpdateOrders()
+    #endregion
+
+    #region Pedidos
+
+    private async void AddOrder_OnClick(object? sender, RoutedEventArgs e)
     {
-        OrderCardsPanel.Children.Clear();
-        // TODO: Buscar todos os pedidos (via service de Orders) e adicionar um OrderCards por pedido em OrderCardsPanel.
+        await OpenManageOrderAsync(null);
     }
 
-    private void UpdateOrders(OrderStatusEnum? orderStatus)
+    private async void OnEditOrderRequested(object? sender, OrderRequestEventArgs e)
     {
-        if (orderStatus is null) return;
-
-        OrderCardsPanel.Children.Clear();
-        // TODO: Buscar os pedidos filtrados por orderStatus e adicionar um OrderCards por pedido em OrderCardsPanel.
+        var order = ViewModel?.FindOrder(e.Order.Id);
+        if (order is null) return;
+        await OpenManageOrderAsync(order);
     }
 
-    private void UpdateOrders(IEnumerable<Orders> searchedList)
+    private async void OnViewOrderRequested(object? sender, OrderRequestEventArgs e)
     {
-        OrderCardsPanel.Children.Clear();
-        // TODO: Adicionar um OrderCards por pedido de searchedList em OrderCardsPanel.
+        var order = ViewModel?.FindOrder(e.Order.Id);
+        if (order is null) return;
+        await OpenManageOrderAsync(order, readOnly: true);
     }
 
-    private void AllOrders_OnClick(object sender, RoutedEventArgs e)
+    private async void OnAdvanceStatusRequested(object? sender, OrderRequestEventArgs e)
     {
-        toggleSelectedButton(sender as Button);
-        OrderSelected?.Invoke(null);
-    }
+        if (ViewModel is null) return;
 
-    private void NewOrders_OnClick(object sender, RoutedEventArgs e)
-    {
-        toggleSelectedButton(sender as Button);
-        OrderSelected?.Invoke(OrderStatusEnum.NEW);
-    }
-
-    private void PreparingOrders_OnClick(object sender, RoutedEventArgs e)
-    {
-        toggleSelectedButton(sender as Button);
-        OrderSelected?.Invoke(OrderStatusEnum.PREPARING);
-    }
-
-    private void ClosedOrders_OnClick(object sender, RoutedEventArgs e)
-    {
-        toggleSelectedButton(sender as Button);
-        OrderSelected?.Invoke(OrderStatusEnum.CLOSED);
-    }
-
-    private async void AddOrder_OnClick(object sender, RoutedEventArgs e)
-    {
-        ManageOrdersView manageOrdersView = new() { Title = "Adicionar Pedido - ranGO!" };
-        await manageOrdersView.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!);
-
-        try
+        var response = await ViewModel.AdvanceStatusAsync(e.Order.Id);
+        if (!response.isValid || response.data is null)
         {
-            // TODO: Obter o pedido (manageOrdersView.GetOrder()), validar que possui pratos, persistir (via service de Orders)
-            //       e exibir o AddPopup "Novo Pedido Adicionado!" com os 4 últimos dígitos do Id.
-            if (_selectedButton.Name == "AllOrdersButton")
-                OrderSelected?.Invoke(null);
-        }
-        catch (Exception ex)
-        {
-            var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-            {
-                ContentHeader = "Erro ao cadastrar um novo pedido",
-                ContentMessage = ex.Message,
-                ButtonDefinitions = ButtonEnum.Ok,
-                Icon = Icon.Error,
-                CanResize = false,
-                ShowInCenter = true,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                SystemDecorations = SystemDecorations.BorderOnly
-            });
-            await msgBox.ShowAsync().ConfigureAwait(false);
-        }
-    }
-
-    private void SearchTextBox_OnTextChanged(object sender, TextChangedEventArgs e)
-    {
-        var keyword = SearchTextBox.Text;
-        if (keyword.Length < 1)
-        {
-            UpdateOrders();
+            (e.Source as Visual)?.FindAncestorOfType<OrderCards>(includeSelf: true)?.ResetStatusButton();
+            await RangoWarn.Create("Erro ao atualizar o pedido", response.message, MessageBoxFlags.ERROR).ShowAsync();
             return;
         }
 
-        // TODO: Se keyword for numérico, filtrar pedidos pelo número da mesa; caso contrário, pelo final do Id.
-        IEnumerable<Orders> searchedList = new List<Orders>();
-
-        UpdateOrders(searchedList);
+        ShowAddPopup("Status atualizado!",
+            $"Pedido {e.Order.Code} agora está: {OrderStatusStyle.Label(response.data.Status)}.");
     }
 
-    private void FoodMenuButton_OnClick(object sender, RoutedEventArgs e)
+    /// <summary>Abre o cadastro (sem pedido), a edição ou, com <paramref name="readOnly"/>, a visualização do pedido.</summary>
+    private async Task OpenManageOrderAsync(Orders? order, bool readOnly = false)
     {
+        var viewModel = GetService<ManageOrderViewModel>();
+        if (order is not null)
+            viewModel.PrepareEdit(order, readOnly);
+
+        var view = new ManageOrdersView(viewModel)
+        {
+            Title = order is null ? "Adicionar Pedido - ranGO!"
+                : readOnly ? "Detalhes do Pedido - ranGO!"
+                : "Editar Pedido - ranGO!"
+        };
+        view.OrderSaved += async message =>
+        {
+            ShowAddPopup(order is null ? "Novo Pedido Adicionado!" : "Pedido Editado!", message);
+            await ViewModel!.LoadAsync();
+        };
+        view.OrderDeleted += async message =>
+        {
+            ShowDeletePopup("Pedido Excluído!", message);
+            await ViewModel!.LoadAsync();
+        };
+        await view.ShowDialog((Window)TopLevel.GetTopLevel(this)!);
+    }
+
+    private async void DeleteOrderButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null) return;
+
+        var confirm = await RangoWarn.CreateYesNo("Você tem certeza disso?",
+            "Tem certeza que realmente quer excluir TODOS os pedidos concluídos do sistema?").ShowAsync();
+        if (confirm == ButtonResult.No) return;
+
+        var response = await ViewModel.DeleteClosedAsync();
+        if (!response.isValid)
+        {
+            await RangoWarn.Create("Erro ao excluir pedidos", response.message, MessageBoxFlags.ERROR).ShowAsync();
+            return;
+        }
+        ShowDeletePopup("Pedidos Fechados Excluídos!", response.message);
+    }
+
+    #endregion
+
+    #region Cardápio
+
+    /// <summary>O botão do topo abre o cardápio e, com ele aberto, passa a fechá-lo.</summary>
+    private async void FoodMenuButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (_isMenuOpen)
+        {
+            CloseFoodMenu();
+            return;
+        }
+
+        _isMenuOpen = true;
+        ShowFoodButton.Content = "Fechar Cardápio";
         FoodMenuViewPanel.Classes.Add("OpenFoodMenuView");
-        
-        FoodMenuView.ExitButton.Command = new RelayCommand(() =>
-        {
-            FoodMenuViewPanel.Classes.Remove("OpenFoodMenuView");
-        });
+        await FoodMenuView.LoadAsync();
     }
 
-    private async void DeleteOrderButton_OnClick(object sender, RoutedEventArgs e)
+    private void CloseFoodMenu()
     {
-        var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-        {
-            ContentHeader = "Você tem certeza disso?",
-            ContentMessage = "Tem certeza que realmente quer excluir TODOS os pedidos concluídos do sistema?",
-            ButtonDefinitions = ButtonEnum.YesNo,
-            Icon = Icon.Warning,
-            CanResize = false,
-            ShowInCenter = true,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-          SystemDecorations = SystemDecorations.BorderOnly
-        });
-        var result = await msgBox.ShowAsync().ConfigureAwait(false);
-        if (result == ButtonResult.No) return;
-
-        // TODO: Excluir todos os pedidos com status CLOSED (via service de Orders) e recarregar a lista.
+        _isMenuOpen = false;
+        ShowFoodButton.Content = "Ver Cardápio";
+        FoodMenuViewPanel.Classes.Remove("OpenFoodMenuView");
     }
+
+    #endregion
+
+    private void ShowAddPopup(string title, string message)
+    {
+        AddPopup.IsOpen = true;
+        AddProdLabel.Content = title;
+        ContentAddTextBlock.Text = message;
+    }
+
+    private void ShowDeletePopup(string title, string message)
+    {
+        DeletePopup.IsOpen = true;
+        DeleteProdLabel.Content = title;
+        ContentDeleteTextBlock.Text = message;
+    }
+
+    private T GetService<T>() where T : notnull
+        => ((ServiceProvider)this.FindResource(typeof(ServiceProvider))!).GetRequiredService<T>();
 }

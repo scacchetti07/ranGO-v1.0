@@ -1,242 +1,190 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.IO;
+using System.Collections.Specialized;
 using System.Linq;
-using System.Runtime.Versioning;
-using System.Threading.Tasks;
-using Avalonia;
+using System.Text.RegularExpressions;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using Rango.Business.Models;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using Rango.Business.Enums;
+using Rango.App.Extensions;
+using Rango.App.Helpers;
+using Rango.App.ViewModels;
+using Rango.Business.Models;
 
 namespace Rango.App.Views;
 
+/// <summary>Cadastro, edição e visualização (somente leitura) de pratos.</summary>
 public partial class ManageFoodView : Window
 {
-    public List<Products> AutoCompleteSelectedProducts { get; } = [];
-    private Guid? _editFoodId;
-    private string FoodImagePath { get; set; }
-    private string _originalFoodpath;
-    private const string ImagePath = @"C:\ranGO\GaleriaDosPratos";
+    /// <summary>Disparado quando o prato foi salvo, com o nome do prato.</summary>
+    public event Action<string>? DishSaved;
 
-    public delegate void FoodMenuAddedDelegate(Dishes? foods);
+    private ManageFoodViewModel ViewModel => (DataContext as ManageFoodViewModel)!;
 
-    public event FoodMenuAddedDelegate FoodMenuAdded;
-    
-    private TaskCompletionSource<Dishes> _task = new();
-
+    /// <summary>Necessário para o designer do Avalonia.</summary>
     public ManageFoodView()
     {
         InitializeComponent();
-        Directory.CreateDirectory(ImagePath);
-        ProductsAutoCompleteBox.AddHandler(KeyDownEvent, (sender, e) =>
-        {
-            if (sender is not AutoCompleteBox autoComplete)
-                return;
-            if (e.Key != Key.Tab || autoComplete.Text is null || autoComplete.Text.Trim() == "")
-                return;
-
-            string item = autoComplete.ItemsSource!
-                .Cast<string>()
-                .FirstOrDefault(item =>
-                    autoComplete.TextFilter?.Invoke(autoComplete.Text, item) ?? true);
-            if (item is null)
-                return;
-
-            autoComplete.Text = item;
-            autoComplete.CaretIndex = autoComplete.Text.Length;
-            e.Handled = true;
-        }, RoutingStrategies.Tunnel);
-
-        // TODO: Preencher com os nomes de todos os produtos do estoque (via IProductsService).
-        ProductsAutoCompleteBox.ItemsSource = new List<string>();
-    }
-    public ManageFoodView(Guid id) : this()
-    {
-        _editFoodId = id;
-        _ = EditFoodAsync(id);
     }
 
-    private async Task EditFoodAsync(Guid id)
+    /// <param name="dish">Prato a editar; null para cadastrar um novo.</param>
+    /// <param name="readOnly">Abre em modo visualização (ex.: pelo Dashboard).</param>
+    public ManageFoodView(ManageFoodViewModel viewModel, Dishes? dish = null, bool readOnly = false) : this()
     {
-        // TODO: Buscar o prato pelo id (via service de Dishes).
-        Dishes? selectedFood = null;
-        await Task.CompletedTask;
+        if (dish is not null)
+            viewModel.PrepareEdit(dish, readOnly);
 
-        if (selectedFood is null)
+        DataContext = viewModel;
+        this.ResponsiveWindow();
+
+        if (readOnly)
+            TitleFoodManage.Foreground = Brush.Parse("#D87249");
+
+        PriceTextBox.AddHandler(TextInputEvent, PreviewPriceChanged, RoutingStrategies.Tunnel);
+        ProductsAutoCompleteBox.AddHandler(KeyDownEvent, ProductsAutoComplete_OnTabPressed, RoutingStrategies.Tunnel);
+        PhotoDropArea.AddHandler(DragDrop.DragOverEvent, OnPhotoDragOver);
+        PhotoDropArea.AddHandler(DragDrop.DropEvent, OnPhotoDrop);
+
+        ProductsAutoCompleteBox.Loaded += (_, _) =>
         {
-            Dispatcher.UIThread.Post(async () =>
+            var textBox = ProductsAutoCompleteBox.GetTemplateChildren().OfType<TextBox>().FirstOrDefault();
+            textBox?.Bind(TextBox.TextProperty, new Binding
             {
-                var checkMsgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-                {
-                    ContentHeader = "Determinado prato não existe no contexto atual",
-                    ContentMessage = "O prato que você escolheu não existe no cardápio.",
-                    ButtonDefinitions = ButtonEnum.Ok,
-                    Icon = MsBox.Avalonia.Enums.Icon.Info,
-                    CanResize = false,
-                    ShowInCenter = true,
-                    SizeToContent = SizeToContent.WidthAndHeight,
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                   SystemDecorations = SystemDecorations.BorderOnly
-                });
-                await checkMsgBox.ShowAsync();
-            }, DispatcherPriority.Background);
-            return;
-        }
-        // Conteúdo
-        AddButton.Content = "Editar";
-        NameTextBox.Text = selectedFood.Name;
-        DescriptionTextBox.Text = selectedFood.Description;
-        PriceTextBox.Text = selectedFood.Price.ToString("f2").PadLeft(6, '_');
-        
-        // Salvando Imagem nas variaveis
-        _originalFoodpath = selectedFood.PhotoUrl;
-        FoodImagePath = Path.Combine(ImagePath, Guid.NewGuid() + Path.GetExtension(_originalFoodpath));
-        
-        // Determinando estilo
-        ButtonTitle.IsVisible = false;
-        ButtonContent.Content = $"Fonte: {selectedFood.PhotoUrl} \n\nClique novamente para alterar a foto caso deseje.";
+                Path = nameof(ManageFoodViewModel.ProductName),
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+            });
+        };
 
-        // TODO: Carregar os ingredientes do prato (via DishProducts): para cada produto, adicionar em AutoCompleteSelectedProducts,
-        //       criar a tag (GenereteAutoCompleteTag) e removê-lo do ItemsSource do ProductsAutoCompleteBox.
-    }
-    private List<string> GetTextBox()
-    {
-        return new()
+        viewModel.SelectedProducts.CollectionChanged += OnSelectedProductsChanged;
+        viewModel.Saved += OnSaved;
+        viewModel.Failed += OnFailed;
+        Closed += (_, _) =>
         {
-            NameTextBox.Text,
-            DescriptionTextBox.Text,
-            PriceTextBox.Text,
+            viewModel.SelectedProducts.CollectionChanged -= OnSelectedProductsChanged;
+            viewModel.Saved -= OnSaved;
+            viewModel.Failed -= OnFailed;
+            viewModel.Discard();
+        };
+
+        Opened += async (_, _) =>
+        {
+            await viewModel.LoadAsync();
+            RenderTags();
         };
     }
 
-    public async Task<Dishes> GetFood() => await _task.Task;
-    private void ProductsAutoCompleteBox_OnKeyDown(object sender, KeyEventArgs e)
+    private void OnSaved(string name)
     {
-        if (e.Key != Key.Enter) return;
-
-        // TODO: Buscar o produto pelo nome digitado em ProductsAutoCompleteBox.Text (via IProductsService).
-        Products? prod = null;
-        if (prod is null || AutoCompleteSelectedProducts.Any(p => p.Id == prod.Id)) return;
-
-        AutoCompleteSelectedProducts.Add(prod);
-        var itemSource = ProductsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
-        itemSource.Remove(prod.Name);
-        ProductsAutoCompleteBox.ItemsSource = itemSource;
-
-        ProductsAutoCompleteBox.Text = "";
-        TagContentStackPanel.Children.Add(GenereteAutoCompleteTag(prod));
+        DishSaved?.Invoke(name);
+        Close();
     }
 
-    public Border GenereteAutoCompleteTag(Products product)
+    private async void OnFailed(string message)
+    {
+        var title = ViewModel.IsEditMode ? "Erro ao editar o prato" : "Erro ao cadastrar o prato";
+        await RangoWarn.Create(title, message, MessageBoxFlags.ERROR).ShowAsync();
+    }
+
+    /// <summary>Preço no formato brasileiro: dígitos, separador de milhar (.) e decimal (,).</summary>
+    private void PreviewPriceChanged(object? sender, TextInputEventArgs e)
+        => e.Handled = !Regex.IsMatch(e.Text!, @"^[0-9.,]+$");
+
+    #region Ingredientes
+
+    /// <summary>Tab completa com o primeiro produto que corresponde ao texto digitado.</summary>
+    private void ProductsAutoComplete_OnTabPressed(object? sender, KeyEventArgs e)
+    {
+        if (sender is not AutoCompleteBox autoComplete) return;
+        if (e.Key != Key.Tab || string.IsNullOrWhiteSpace(autoComplete.Text)) return;
+
+        var item = ViewModel.AvailableProductNames
+            .FirstOrDefault(name => name.Contains(autoComplete.Text, StringComparison.CurrentCultureIgnoreCase));
+        if (item is null) return;
+
+        autoComplete.Text = item;
+        autoComplete.CaretIndex = item.Length;
+        e.Handled = true;
+    }
+
+    private void ProductsAutoCompleteBox_OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        if (ViewModel.TryAddProduct(ProductsAutoCompleteBox.Text))
+            ProductsAutoCompleteBox.Text = string.Empty;
+    }
+
+    private void OnSelectedProductsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RenderTags();
+
+    private void RenderTags()
+    {
+        TagContentStackPanel.Children.Clear();
+        foreach (var product in ViewModel.SelectedProducts)
+            TagContentStackPanel.Children.Add(GenereteAutoCompleteTag(product));
+    }
+
+    private Border GenereteAutoCompleteTag(IngredientOption product)
     {
         Label label = new() { Content = product.Name };
         Image image = new();
         StackPanel stackPanel = new() { Children = { label, image } };
 
-        var border = new Border
+        var border = new Border { Child = stackPanel, Classes = { "AutoCompleteTag" } };
+        if (!ViewModel.IsReadOnly)
         {
-            Child = stackPanel,
-            Classes = { "AutoCompleteTag" }
-        };
-        border.PointerPressed += (_, _) =>
-        {
-            AutoCompleteSelectedProducts.Remove(product);
-            TagContentStackPanel.Children.Remove(border);
-
-            var itemSource = ProductsAutoCompleteBox.ItemsSource.Cast<string>().ToList();
-            itemSource.Add(product.Name);
-            ProductsAutoCompleteBox.ItemsSource = itemSource;
-        };
+            ToolTip.SetTip(border, "Clique para remover");
+            border.PointerPressed += (_, _) => ViewModel.RemoveProduct(product);
+        }
         return border;
     }
 
-    private void ClearTextBoxButton_OnClick(object sender, RoutedEventArgs e)
+    #endregion
+
+    #region Foto
+
+    private async void AddImageProduct_OnClick(object? sender, RoutedEventArgs e)
     {
-        NameTextBox.Text = "";
-        DescriptionTextBox.Text = "";
-        PriceTextBox.Text = null;
-        CategoryComboBox.SelectedIndex = 0;
-        ButtonTitle.IsVisible = true;
-        ButtonContent.Content = "Arquivos em .png e .jpg";
-
-        AutoCompleteSelectedProducts.Clear();
-        TagContentStackPanel.Children.Clear();
-        // TODO: Preencher com os nomes de todos os produtos do estoque (via IProductsService).
-        ProductsAutoCompleteBox.ItemsSource = new List<string>();
-    }
-
-    private async void AddButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        double foodPrice = Convert.ToDouble(PriceTextBox.Text.Replace("_", ""));
-        List<string> textBoxes = GetTextBox();
-        if (textBoxes.Any(string.IsNullOrEmpty)) return;
-        if (!AutoCompleteSelectedProducts.Any()) return;
-
-        GetFoodType(((CategoryComboBox.SelectedItem as ComboBoxItem)!).Content!.ToString(),
-            out FoodTypesEnum? foodType);
-        
-        File.Copy(_originalFoodpath, FoodImagePath);
-        // TODO: Montar o Dishes com nome, preço (foodPrice), categoria (foodType), descrição, foto (FoodImagePath) e ingredientes (AutoCompleteSelectedProducts).
-        var newFood = new Dishes();
-
-        if (_editFoodId is not null)
-        {
-            newFood.Id = _editFoodId.Value;
-            // TODO: Persistir a edição do prato (via service de Dishes).
-            Close();
-            return;
-        }
-        
-        FoodMenuAdded?.Invoke(newFood);
-        _task.TrySetResult(newFood);
-        Dispatcher.UIThread.Post(() =>
-        {
-            Close();
-            AutoCompleteSelectedProducts.Clear();
-            TagContentStackPanel.Children.Clear(); 
-        },DispatcherPriority.Background);
-        
-    }
-
-    private async void AddImageProduct_OnClick(object sender, RoutedEventArgs e)
-    {
-        FilePickerOpenOptions fileoption = new()
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             AllowMultiple = false,
-            Title = "Selecione a foto do produto",
-            FileTypeFilter = new List<FilePickerFileType>
-            {
-                FilePickerFileTypes.ImageJpg, FilePickerFileTypes.ImagePng
-            }
-        };
-        var result = (await GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(fileoption).ConfigureAwait(false)).FirstOrDefault();
-        if (result is null) return;
+            Title = "Selecione a foto do prato",
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Imagens (.png, .jpg)") { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp"] }
+            ]
+        });
 
-        _originalFoodpath = result.Path.LocalPath;
-        FoodImagePath = Path.Combine(ImagePath, Guid.NewGuid() + Path.GetExtension(_originalFoodpath));
-        Dispatcher.UIThread.Post(() =>
-        {
-            ButtonTitle.IsVisible = false;
-            ButtonContent.Content = $"Fonte: {_originalFoodpath} \nClique novamente para alterar a foto caso deseje.";
-        },DispatcherPriority.Background);
-        
+        var path = files.FirstOrDefault()?.TryGetLocalPath();
+        if (path is not null)
+            await ViewModel.SetPhotoAsync(path);
     }
 
-    private void ReturnButton_OnClick(object sender, RoutedEventArgs e)
+#pragma warning disable CS0618
+    private void OnPhotoDragOver(object? sender, DragEventArgs e)
     {
-        List<string> textBoxes = GetTextBox();
-        if (textBoxes.TrueForAll(txt => string.IsNullOrEmpty(txt)) && AutoCompleteSelectedProducts.Count == 0)
+        e.DragEffects = ViewModel.CanEdit && e.Data.Contains(DataFormats.Files)
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
+    }
+
+    private async void OnPhotoDrop(object? sender, DragEventArgs e)
+    {
+        if (!ViewModel.CanEdit) return;
+        var path = e.Data.GetFiles()?.FirstOrDefault()?.TryGetLocalPath();
+        if (path is not null)
+            await ViewModel.SetPhotoAsync(path);
+    }
+#pragma warning restore CS0618
+
+    #endregion
+
+    private void ReturnButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.HasUnsavedData)
         {
             Close();
             return;
@@ -244,41 +192,17 @@ public partial class ManageFoodView : Window
 
         Dispatcher.UIThread.Post(async () =>
         {
-            var checkMsgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-            {
-                ContentHeader = "Dados ainda digitados.",
-                ContentMessage =
-                    "Ainda existem dados escritos nos campos de cadastro,\nQuer realmente sair do cadastro?",
-                ButtonDefinitions = ButtonEnum.YesNo,
-                Icon = MsBox.Avalonia.Enums.Icon.Info,
-                CanResize = false,
-                ShowInCenter = true,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
-              SystemDecorations = SystemDecorations.BorderOnly
-            });
-            var result = await checkMsgBox.ShowAsync();
+            var result = await RangoWarn.CreateYesNo("Dados ainda digitados.",
+                "Ainda existem dados escritos nos campos de cadastro,\nQuer realmente sair do cadastro?").ShowAsync();
             if (result == ButtonResult.Yes) Close();
         }, DispatcherPriority.Background);
     }
 
-    private void GetFoodType(string item, out FoodTypesEnum? foodType)
+    private async void ClearTextBoxButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        foodType = item switch
-        {
-            "Entrada" => FoodTypesEnum.Appetizer,
-            "Principal" => FoodTypesEnum.Main,
-            "Kids" => FoodTypesEnum.Kids,
-            "Vegano" => FoodTypesEnum.Vegan,
-            "Salada" => FoodTypesEnum.Salad,
-            "Massa" => FoodTypesEnum.Pasta,
-            "Peixes" => FoodTypesEnum.Fish,
-            "Sanduíche" => FoodTypesEnum.Sandwich,
-            "Carnes" => FoodTypesEnum.Meat,
-            "Hambúrgueres" => FoodTypesEnum.Meat,
-            "Sobremesas" => FoodTypesEnum.Desserts,
-            "Bebidas" => FoodTypesEnum.Drink,
-            _ => null
-        };
+        var result = await RangoWarn.CreateYesNo("Limpar campos...",
+            "Você realmente deseja limpar todos os campos?").ShowAsync();
+        if (result == ButtonResult.Yes)
+            ViewModel.Clear();
     }
 }

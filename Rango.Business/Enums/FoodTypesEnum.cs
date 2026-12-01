@@ -2,14 +2,14 @@
 
 public enum FoodTypesEnum
 {
-    Appetizer, // Entrada
-    Main, // Prato principal
+    Appetizer,
+    Main,
     Salad,
     Pasta,
     Meat,
     Fish,
     Sandwich,
-    Desserts, // Sobremesa
+    Desserts,
     Drink,
     Vegan,
     Kids

@@ -5,7 +5,9 @@ public interface ISuppliersRepository
 {
     Task Add(Suppliers supplier);
     Task Update(Suppliers supplier);
-    Task Remove(Suppliers supplier, bool isHardDelete = false);
+
+    /// <summary>Exclusão lógica (is_deleted = true).</summary>
+    Task SoftDelete(Suppliers supplier);
     Task<Suppliers?> GetByIdAsync(Guid supplierId);
     IEnumerable<Suppliers> GetAllByPageAsync(int page = 1, int size = 10);
     IEnumerable<Suppliers> FindAsync(Func<Suppliers, bool> predicate);

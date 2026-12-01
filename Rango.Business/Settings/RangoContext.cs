@@ -24,8 +24,6 @@ public class RangoContext : DbContext, IUnitOfWork
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Mapeamentos (tabelas/colunas snake_case do banco) em Settings/Mappings
-        // TODO: Mapear dishes, menu, orders, orders_dishes, category_id e dish_products conforme o schema do banco.
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(RangoContext).Assembly);
     }
 

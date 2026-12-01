@@ -26,7 +26,6 @@ public class ProductRepository : IProductRepository
         catch (Exception)
         {
             await _context.RollbackTransactionAsync();
-            // Evita que o produto com erro continue rastreado e seja reenviado no próximo SaveChanges
             _context.ChangeTracker.Clear();
             throw;
         }
@@ -75,6 +74,10 @@ public class ProductRepository : IProductRepository
             .Where(pr => pr.Id == productId && pr.IsDeleted == false).FirstOrDefaultAsync();
     }
 
+    /// <summary>
+    /// Salva o produto. Quando ele já está rastreado, os limites novos são marcados como inseridos
+    /// explicitamente, pois o Id deles é gerado no código.
+    /// </summary>
     public async Task Update(Products product)
     {
         try
@@ -84,7 +87,6 @@ public class ProductRepository : IProductRepository
                 _context.Products.Update(product);
             else
             {
-                // Produto já rastreado: limites novos precisam ser marcados como inseridos explicitamente
                 foreach (var limit in product.Limits ?? [])
                     if (_context.Entry(limit).State == EntityState.Detached)
                         _context.ProductLimits.Add(limit);
@@ -100,21 +102,17 @@ public class ProductRepository : IProductRepository
         }
     }
 
-    public async Task Remove(Products products, bool isHardDelete = false)
+    /// <summary>Exclusão lógica (is_deleted = true).</summary>
+    public async Task SoftDelete(Products product)
     {
         try
         {
             await _context.BeginTransactionAsync();
 
-            if (!isHardDelete)
-            {
-                products.IsDeleted = true;
-                products.UpdatedAt = DateTime.Now;
-                _context.Products.Update(products);
-            }
-            else
-                _context.Products.Remove(products);
-
+            product.IsDeleted = true;
+            product.UpdatedAt = DateTime.Now;
+            if (_context.Entry(product).State == EntityState.Detached)
+                _context.Products.Update(product);
 
             await _context.SaveChangesAsync();
             await _context.CommitTransactionAsync();

@@ -5,7 +5,9 @@ public interface IProductRepository
 {
     Task Add(Products product);
     Task Update(Products product);
-    Task Remove(Products products, bool isHardDelete = false);
+
+    /// <summary>Exclusão lógica (is_deleted = true).</summary>
+    Task SoftDelete(Products product);
     Task AddLimit(ProductLimits limits);
     Task UpdateLimits(ProductLimits limits);
     Task<Products?> GetByIdAsync(Guid productId);

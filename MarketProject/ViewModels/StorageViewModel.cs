@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Rango.App.Services;
 using Rango.Business.DTOs;
 using Rango.Business.Enums;
+using Rango.Business.Helpers;
 using Rango.Business.Interfaces.Services;
 using Rango.Business.Models;
 
@@ -29,7 +30,7 @@ public partial class StorageViewModel : ViewModelBase
     [ObservableProperty]
     private int _selectedLimitIndex;
 
-    /// <summary>Texto da busca: só dígitos filtra pelo GTIN, senão pelo nome.</summary>
+    /// <summary>Texto da busca: "PR-..." filtra pelo código, só dígitos pelo GTIN, senão pelo nome.</summary>
     [ObservableProperty]
     private string? _searchText;
 
@@ -95,9 +96,12 @@ public partial class StorageViewModel : ViewModelBase
         var search = SearchText?.Trim();
         if (!string.IsNullOrEmpty(search))
         {
-            filtered = search.All(char.IsDigit)
-                ? filtered.Where(p => (p.Gtin ?? string.Empty).Contains(search))
-                : filtered.Where(p => (p.Name ?? string.Empty).Contains(search, StringComparison.CurrentCultureIgnoreCase));
+            if (DisplayCode.LooksLikeCode(DisplayCode.Product, search))
+                filtered = filtered.Where(p => DisplayCode.Matches(DisplayCode.Product, p.Id, search));
+            else if (search.All(char.IsDigit))
+                filtered = filtered.Where(p => (p.Gtin ?? string.Empty).Contains(search));
+            else
+                filtered = filtered.Where(p => (p.Name ?? string.Empty).Contains(search, StringComparison.CurrentCultureIgnoreCase));
         }
 
         Items.Clear();
@@ -115,6 +119,7 @@ public partial class StorageViewModel : ViewModelBase
 
         return new ProductDataGrid(
             prod.Id,
+            DisplayCode.For(DisplayCode.Product, prod.Id),
             prod.Gtin ?? string.Empty,
             prod.Name ?? string.Empty,
             prod.Total,
@@ -124,4 +129,4 @@ public partial class StorageViewModel : ViewModelBase
     }
 }
 
-public record ProductDataGrid(Guid Id, string Gtin, string Name, decimal Total, string Supply, decimal Min, decimal Max);
+public record ProductDataGrid(Guid Id, string Code, string Gtin, string Name, decimal Total, string Supply, decimal Min, decimal Max);

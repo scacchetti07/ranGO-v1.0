@@ -27,7 +27,6 @@ public partial class RegisterMinMaxViewModel : ViewModelBase
     [ObservableProperty]
     private string _sectionTitle = "Em dias úteis";
 
-    // Dias de semana
     [ObservableProperty]
     private int _weekdaysMin;
 
@@ -41,7 +40,6 @@ public partial class RegisterMinMaxViewModel : ViewModelBase
     public static ValidationResult? ValidateWeekdaysMax(int max, ValidationContext context)
         => CheckRange(((RegisterMinMaxViewModel)context.ObjectInstance).WeekdaysMin, max);
 
-    // Fins de semana
     [ObservableProperty]
     private int _weekendsMin;
 
@@ -55,7 +53,6 @@ public partial class RegisterMinMaxViewModel : ViewModelBase
     public static ValidationResult? ValidateWeekendsMax(int max, ValidationContext context)
         => CheckRange(((RegisterMinMaxViewModel)context.ObjectInstance).WeekendsMin, max);
 
-    // Eventos
     [ObservableProperty]
     private int _eventsMin;
 

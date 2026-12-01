@@ -25,7 +25,7 @@ public partial class SupplyAddView : Window
 
     private SupplyAddViewModel ViewModel => (DataContext as SupplyAddViewModel)!;
 
-    // Necessário para o designer do Avalonia
+    /// <summary>Necessário para o designer do Avalonia.</summary>
     public SupplyAddView()
     {
         InitializeComponent();
@@ -39,7 +39,6 @@ public partial class SupplyAddView : Window
         DateLimitTextBox.AddHandler(TextInputEvent, PreviewTextChanged, RoutingStrategies.Tunnel);
         ProductsAutoCompleteBox.AddHandler(KeyDownEvent, ProductsAutoComplete_OnTabPressed, RoutingStrategies.Tunnel);
 
-        // Valida o produto enquanto digita (o Text do AutoCompleteBox só atualiza ao perder o foco)
         ProductsAutoCompleteBox.Loaded += (_, _) =>
         {
             var textBox = ProductsAutoCompleteBox.GetTemplateChildren().OfType<TextBox>().Single();
@@ -88,7 +87,7 @@ public partial class SupplyAddView : Window
         e.Handled = !regex.IsMatch(e.Text!);
     }
 
-    // Tab completa o produto com o primeiro item que corresponde ao texto digitado
+    /// <summary>Tab completa o produto com o primeiro item que corresponde ao texto digitado.</summary>
     private void ProductsAutoComplete_OnTabPressed(object? sender, KeyEventArgs e)
     {
         if (sender is not AutoCompleteBox autoComplete)
@@ -134,7 +133,6 @@ public partial class SupplyAddView : Window
             Child = stackPanel,
             Classes = { "AutoCompleteTag" }
         };
-        // Clicar na tag desvincula o produto
         border.PointerPressed += (_, _) => ViewModel.RemoveProduct(product);
         return border;
     }

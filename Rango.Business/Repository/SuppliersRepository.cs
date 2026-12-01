@@ -26,7 +26,6 @@ public class SuppliersRepository : ISuppliersRepository
         catch (Exception)
         {
             await _context.RollbackTransactionAsync();
-            // Evita que o fornecedor com erro continue rastreado e seja reenviado no próximo SaveChanges
             _context.Entry(supplier).State = EntityState.Detached;
             throw;
         }
@@ -56,12 +55,12 @@ public class SuppliersRepository : ISuppliersRepository
             .Where(pr => pr.Id == supplierId && pr.IsDeleted == false).FirstOrDefaultAsync();
     }
 
+    /// <summary>Salva o fornecedor; se já está rastreado, o SaveChanges detecta as alterações (inclusive nas tabelas de ligação).</summary>
     public async Task Update(Suppliers supplier)
     {
         try
         {
             await _context.BeginTransactionAsync();
-            // Se já está rastreado, o SaveChanges detecta as alterações (inclusive nas tabelas de ligação)
             if (_context.Entry(supplier).State == EntityState.Detached)
                 _context.Suppliers.Update(supplier);
             await _context.SaveChangesAsync();
@@ -75,21 +74,17 @@ public class SuppliersRepository : ISuppliersRepository
         }
     }
 
-    public async Task Remove(Suppliers supplier, bool isHardDelete = false)
+    /// <summary>Exclusão lógica (is_deleted = true e status DELETED).</summary>
+    public async Task SoftDelete(Suppliers supplier)
     {
         try
         {
             await _context.BeginTransactionAsync();
 
-            if (!isHardDelete)
-            {
-                supplier.IsDeleted = true;
-                supplier.Status = SupplierStatus.DELETED;
-                if (_context.Entry(supplier).State == EntityState.Detached)
-                    _context.Suppliers.Update(supplier);
-            }
-            else
-                _context.Suppliers.Remove(supplier);
+            supplier.IsDeleted = true;
+            supplier.Status = SupplierStatus.DELETED;
+            if (_context.Entry(supplier).State == EntityState.Detached)
+                _context.Suppliers.Update(supplier);
 
             await _context.SaveChangesAsync();
             await _context.CommitTransactionAsync();

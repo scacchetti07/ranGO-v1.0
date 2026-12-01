@@ -13,7 +13,7 @@ using Avalonia.Threading;
 
 namespace Rango.App.Controls;
 
-// Imported by Milksove Project
+/// <summary>Imported by Milksove Project.</summary>
 public partial class AnimatedPopup : UserControl
 {
     public static readonly StyledProperty<PlacementMode> PlacementModeProperty =

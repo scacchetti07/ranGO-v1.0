@@ -1,183 +1,141 @@
 using System;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Threading;
-using Rango.App.Views;
-using Rango.Business.Enums;
+using Avalonia.Styling;
+using Rango.App.Helpers;
+using Rango.App.ViewModels;
 
 namespace Rango.App.Controls;
 
+/// <summary>Card do pedido. Editar e avançar status sobem como eventos roteados para a tela tratar.</summary>
 public partial class OrderCards : UserControl
 {
-    public static readonly StyledProperty<string> WaiterNameProperty =
-        AvaloniaProperty.Register<OrderCards, string>(nameof(WaiterName));
+    public static readonly StyledProperty<OrderCardItem?> OrderProperty =
+        AvaloniaProperty.Register<OrderCards, OrderCardItem?>(nameof(Order));
 
-    public static readonly StyledProperty<string> FoodOrderNamesProperty =
-        AvaloniaProperty.Register<OrderCards, string>(nameof(FoodOrderNames));
+    public static readonly RoutedEvent<OrderRequestEventArgs> EditRequestedEvent =
+        RoutedEvent.Register<OrderCards, OrderRequestEventArgs>(nameof(EditRequested), RoutingStrategies.Bubble);
 
-    public static readonly StyledProperty<int> TableNumberProperty =
-        AvaloniaProperty.Register<OrderCards, int>(nameof(TableNumber));
+    public static readonly RoutedEvent<OrderRequestEventArgs> ViewRequestedEvent =
+        RoutedEvent.Register<OrderCards, OrderRequestEventArgs>(nameof(ViewRequested), RoutingStrategies.Bubble);
 
-    public static readonly StyledProperty<string> OrderIdProperty =
-        AvaloniaProperty.Register<OrderCards, string>(nameof(Id));
+    public static readonly RoutedEvent<OrderRequestEventArgs> AdvanceStatusRequestedEvent =
+        RoutedEvent.Register<OrderCards, OrderRequestEventArgs>(nameof(AdvanceStatusRequested), RoutingStrategies.Bubble);
 
-    public static readonly StyledProperty<OrderStatusEnum> OrderStatusProperty =
-        AvaloniaProperty.Register<OrderCards, OrderStatusEnum>(nameof(OrderStatus));
-
-    public string WaiterName
+    public OrderCardItem? Order
     {
-        get => GetValue(WaiterNameProperty);
-        set => SetValue(WaiterNameProperty, value);
+        get => GetValue(OrderProperty);
+        set => SetValue(OrderProperty, value);
     }
 
-    public string FoodOrderNames
+    public event EventHandler<OrderRequestEventArgs> EditRequested
     {
-        get => GetValue(FoodOrderNamesProperty);
-        set => SetValue(FoodOrderNamesProperty, value);
+        add => AddHandler(EditRequestedEvent, value);
+        remove => RemoveHandler(EditRequestedEvent, value);
     }
 
-    public int TableNumber
+    public event EventHandler<OrderRequestEventArgs> ViewRequested
     {
-        get => GetValue(TableNumberProperty);
-        set => SetValue(TableNumberProperty, value);
+        add => AddHandler(ViewRequestedEvent, value);
+        remove => RemoveHandler(ViewRequestedEvent, value);
     }
 
-    public string Id
+    public event EventHandler<OrderRequestEventArgs> AdvanceStatusRequested
     {
-        get => GetValue(OrderIdProperty);
-        set => SetValue(OrderIdProperty, value);
-    }
-
-    public OrderStatusEnum OrderStatus
-    {
-        get => GetValue(OrderStatusProperty);
-        set => SetValue(OrderStatusProperty, value);
+        add => AddHandler(AdvanceStatusRequestedEvent, value);
+        remove => RemoveHandler(AdvanceStatusRequestedEvent, value);
     }
 
     public OrderCards()
     {
         InitializeComponent();
-        WaiterNameProperty.Changed.AddClassHandler<OrderCards>((_, _) => UpdateOrderCard());
-        FoodOrderNamesProperty.Changed.AddClassHandler<OrderCards>((_, _) => UpdateOrderCard());
-        TableNumberProperty.Changed.AddClassHandler<OrderCards>((_, _) => UpdateOrderCard());
-        OrderIdProperty.Changed.AddClassHandler<OrderCards>((_, _) => UpdateOrderCard());
-        OrderStatusProperty.Changed.AddClassHandler<OrderCards>((_, _) => UpdateOrderCard());
-
-        Application.Current.ActualThemeVariantChanged += (_, _) => { UpdateBackgroundColorTheme(); };
+        OrderProperty.Changed.AddClassHandler<OrderCards>((card, _) => card.UpdateOrderCard());
+        ActualThemeVariantChanged += (_, _) => UpdateBackgroundColorTheme();
+        UpdateBackgroundColorTheme();
     }
 
+    /// <summary>
+    /// Preenche o card. O ItemsControl reaproveita o card ao atualizar a lista, então o botão de status
+    /// volta habilitado aqui. Pedido fechado não tem próxima etapa nem edição: mostra só "Ver detalhes".
+    /// </summary>
     private void UpdateOrderCard()
     {
-        WaiterNameLabel.Content = WaiterName;
-        OrderFoodsLabel.Content = FoodOrderNames;
-        TableNumberLabel.Content = TableNumber.ToString("D2").Insert(0, "Mesa ");
-        OrderIdLabel.Content = Id != null ? string.Join("", Id.TakeLast(4)).Insert(0, "#") : "";
+        if (Order is not { } order) return;
+
+        TableNumberLabel.Content = order.TableLabel;
+        OrderIdLabel.Content = order.Code;
+        WaiterNameLabel.Content = order.WaiterName;
+        OrderFoodsLabel.Text = order.DishesSummary;
+        ToolTip.SetTip(OrderFoodsLabel, order.DishesSummary);
+        OrderTotalTextBlock.Text = order.TotalText;
+
         OrderStatusStackPanel.Children.Clear();
-        OrderStatusStackPanel.Children.Add(GenerateOrderTag(OrderStatus));
-        UpdateBackgroundColorTheme();
+        OrderStatusStackPanel.Children.Add(GenerateOrderTag(order));
 
-        switch (OrderStatus)
+        var next = OrderStatusStyle.NextAction(order.Status);
+        OrderStatusButton.IsEnabled = true;
+        OrderStatusButton.IsVisible = next is not null;
+        EditOrderButton.IsVisible = next is not null;
+        ViewOrderButton.IsVisible = next is null;
+        if (next is { } action)
         {
-            case OrderStatusEnum.NEW:
-                OrderStatusButton.Background = Brush.Parse("#D87249");
-                ButtonIconSvg.Path = "/Assets/Icons/SVG/IconCooking.svg";
-                break;
-            case OrderStatusEnum.PREPARING:
-                OrderStatusButton.Background = Brush.Parse("#6EA759");
-                ButtonIconSvg.Path = "/Assets/Icons/SVG/IconCheck.svg";
-                break;
-            case OrderStatusEnum.CLOSED:
-                OrderStatusButton.IsVisible = false;
-                break;
+            OrderStatusButton.Background = action.background;
+            ButtonIconSvg.Path = action.icon;
+            ToolTip.SetTip(OrderStatusButton, action.tooltip);
         }
     }
 
-    public void UpdateBackgroundColorTheme()
+    private void UpdateBackgroundColorTheme()
     {
-        var theme = Application.Current.RequestedThemeVariant.ToString();
-        switch (theme)
-        {
-            case "Light":
-                OrderCard.Background = Brush.Parse("#BCC4D0");
-                break;
-            case "Dark":
-                OrderCard.Background = Brush.Parse("#E8EEF7");
-                break;
-        }
+        OrderCard.Background = ActualThemeVariant == ThemeVariant.Dark
+            ? Brush.Parse("#E8EEF7")
+            : Brush.Parse("#BCC4D0");
     }
 
-    private static Border GenerateOrderTag(OrderStatusEnum statusEnum)
+    private static Border GenerateOrderTag(OrderCardItem order)
     {
-        TextBlock textBlock;
-        //Border border;
-        switch (statusEnum)
+        var (background, border, foreground) = OrderStatusStyle.TagColors(order.Status);
+        return new Border
         {
-            case OrderStatusEnum.NEW:
-                textBlock = new TextBlock()
-                    { Text = "Novo", Foreground = Brush.Parse("#351C12"), };
-                return new Border()
-                {
-                    Child = textBlock,
-                    Background = Brush.Parse("#59D87249"),
-                    BorderBrush = Brush.Parse("#D87249"),
-                    Classes = { "OrderStatusTag" }
-                };
-            case OrderStatusEnum.PREPARING:
-                textBlock = new TextBlock()
-                    { Text = "Preparando", Foreground = Brush.Parse("#3C3119"), };
-                return new Border()
-                {
-                    Child = textBlock,
-                    Background = Brush.Parse("#59DCB861"),
-                    BorderBrush = Brush.Parse("#DCB861"),
-                    Classes = { "OrderStatusTag" }
-                };
-            case OrderStatusEnum.CLOSED:
-                textBlock = new TextBlock()
-                    { Text = "Fechado", Foreground = Brush.Parse("#203817"), };
-                return new Border
-                {
-                    Child = textBlock,
-                    Background = Brush.Parse("#596EA759"),
-                    BorderBrush = Brush.Parse("#6EA759"),
-                    Classes = { "OrderStatusTag" }
-                };
-        }
-
-        return null;
-    }
-
-    private async void EditOrder_OnClick(object sender, RoutedEventArgs e)
-    {
-        ManageOrdersView manageOrdersView = new(Id)
-        {
-            Title = "Editar Pedido - ranGO!"
+            Child = new TextBlock { Text = OrderStatusStyle.Label(order.Status), Foreground = foreground },
+            Background = background,
+            BorderBrush = border,
+            Classes = { "OrderStatusTag" }
         };
-        await manageOrdersView
-            .ShowDialog((Window)Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!)
-            .ConfigureAwait(false);
-        
     }
 
-    private void OrderStatus_OnClick(object sender, RoutedEventArgs e)
+    private void EditOrder_OnClick(object? sender, RoutedEventArgs e)
     {
-        var orderStatus = OrderStatusEnum.PREPARING;
-        switch (OrderStatus)
-        {
-            case OrderStatusEnum.NEW:
-                orderStatus = OrderStatusEnum.PREPARING;
-                OrderStatusButton.Background = Brush.Parse("#6EA759");
-                ButtonIconSvg.Path = "/Assets/Icons/SVG/IconCheck.svg";
-                break;
-            case OrderStatusEnum.PREPARING:
-                orderStatus = OrderStatusEnum.CLOSED;
-                OrderStatusButton.IsVisible = false;
-                break;
-        }
+        if (Order is not null)
+            RaiseEvent(new OrderRequestEventArgs(EditRequestedEvent, Order));
+    }
 
-        // TODO: Buscar o pedido atual pelo Id, atualizar seu status para orderStatus (e OrderStatus do card) e persistir (via service de Orders).
+    private void ViewOrder_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (Order is not null)
+            RaiseEvent(new OrderRequestEventArgs(ViewRequestedEvent, Order));
+    }
+
+    /// <summary>Desabilita o botão até o status ser salvo, evitando clique duplo; o card é atualizado em seguida.</summary>
+    private void OrderStatus_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (Order is null) return;
+        OrderStatusButton.IsEnabled = false;
+        RaiseEvent(new OrderRequestEventArgs(AdvanceStatusRequestedEvent, Order));
+    }
+
+    /// <summary>Reabilita o botão de status (quando a atualização falhou).</summary>
+    public void ResetStatusButton() => OrderStatusButton.IsEnabled = true;
+}
+
+public class OrderRequestEventArgs : RoutedEventArgs
+{
+    public OrderCardItem Order { get; }
+
+    public OrderRequestEventArgs(RoutedEvent routedEvent, OrderCardItem order) : base(routedEvent)
+    {
+        Order = order;
     }
 }

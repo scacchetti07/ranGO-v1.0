@@ -34,7 +34,6 @@ public partial class OptionsViewModel : ViewModelBase
 
     public OptionsViewModel()
     {
-        // Definindo a lista de temas e o padrão quando for iniciado
         Themes = new ObservableCollection<string> { _dark, _light };
         DefaultThemes();
     }
@@ -82,12 +81,6 @@ public partial class OptionsViewModel : ViewModelBase
     private async Task DoRangoBackupAsync()
     {
         string Today = DateTime.Now.ToShortDateString().Replace('/', '.');
-        // TODO(remap): "db" (Database) não existe mais
-        //List<string> jsonLists = new()
-        //{
-        //    JsonConvert.SerializeObject(db.SupplyList), JsonConvert.SerializeObject(db.ProductsList),
-        //    JsonConvert.SerializeObject(db.OrdersList), JsonConvert.SerializeObject(db.FoodsMenuList)
-        //};
         List<string> jsonLists = new() { "[]", "[]", "[]", "[]" };
         var backupFilesName = new List<string>
         {

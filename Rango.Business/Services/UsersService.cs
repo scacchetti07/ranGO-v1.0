@@ -1,8 +1,10 @@
 using Rango.Business.Helpers;
 using Rango.Business.DTOs;
+using Rango.Business.DTOs.Users;
 using Rango.Business.Interfaces.Repositories;
 using Rango.Business.Interfaces.Services;
 using Rango.Business.Models;
+using Rango.Business.Settings;
 
 namespace Rango.Business.Services;
 
@@ -23,9 +25,10 @@ public class UsersService : IUsersService
 
         try
         {
-            var candidates = await _usersRepository.GetAllByEmailAsync(email.Trim());
+            List<Users> candidates;
+            using (await DbGate.EnterAsync())
+                candidates = await _usersRepository.GetAllByEmailAsync(email.Trim());
 
-            // password_hash em BCrypt (no Postgres: crypt('senha', gen_salt('bf')))
             var user = candidates.FirstOrDefault(u =>
                 !string.IsNullOrEmpty(u.PasswordHash) && BCrypt.Net.BCrypt.Verify(password, u.PasswordHash));
 
@@ -36,6 +39,23 @@ public class UsersService : IUsersService
         catch (Exception ex)
         {
             return ResponseData<Users>.Fail(ServiceErrors.Friendly(ex, "Não foi possível realizar o login. Tente novamente."));
+        }
+    }
+
+    public async Task<ResponseData<List<UserListDto>>> GetUsersByRestaurant(Guid restaurantId)
+    {
+        try
+        {
+            using var _ = await DbGate.EnterAsync();
+            var users = await _usersRepository.GetAllByRestaurantAsync(restaurantId);
+            var list = users
+                .Select(u => new UserListDto(u.Id, u.FullName ?? u.Email ?? string.Empty, u.Role))
+                .ToList();
+            return ResponseData<List<UserListDto>>.Success("Usuários carregados.", list);
+        }
+        catch (Exception ex)
+        {
+            return ResponseData<List<UserListDto>>.Fail(ServiceErrors.Friendly(ex, "Não foi possível carregar os garçons."));
         }
     }
 }

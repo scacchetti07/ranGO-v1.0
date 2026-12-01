@@ -3,17 +3,20 @@ using Rango.Business.Enums;
 
 namespace Rango.Business.Models;
 
+/// <summary>Ingrediente do prato: produto do estoque usado na receita.</summary>
 public class DishProducts
 {
     public Guid Id { get; internal set; }
-    public double Quantity { get; set; }
+    public Guid DishId { get; set; }
+    public Guid ProductId { get; set; }
+    public decimal Quantity { get; set; }
     public MeasureUnity Measure { get; set; }
 
     [JsonIgnore]
-    public required Dishes Dish { get; set; }
-    
+    public Dishes? Dish { get; set; }
+
     [JsonIgnore]
-    public required Products Product { get; set; }
+    public Products? Product { get; set; }
 
     public DishProducts()
     {

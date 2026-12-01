@@ -1,3 +1,4 @@
+using Rango.Business.Settings;
 using Rango.Business.Helpers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -42,6 +43,7 @@ public class AddressesService : IAddressesServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var digits = new string(cep.Where(char.IsDigit).ToArray());
             var address = await _addressesRepository.GetByCep(digits);
 
@@ -59,6 +61,7 @@ public class AddressesService : IAddressesServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var address = await _addressesRepository.GetByIdAsync(id);
 
             return address is null

@@ -17,15 +17,12 @@ public partial class SupplyView : UserControl
     public SupplyView()
     {
         InitializeComponent();
-        // O ServiceProvider só é alcançável via FindResource depois que a view entra na árvore visual
         Loaded += async (_, _) => await LoadSuppliersAsync();
 
     }
 
     private async Task LoadSuppliersAsync()
     {
-        // Sem popups no carregamento: lista vazia ou falha aparecem no estado vazio da própria tela
-        // O DataContext herdado do HomeView não é nulo, por isso a checagem é pelo tipo do ViewModel
         if (ViewModel is null)
             DataContext = GetService<SupplyViewModel>();
         await ViewModel!.LoadSuppliersAsync();
@@ -108,7 +105,6 @@ public partial class SupplyView : UserControl
     {
         if (ViewModel is null) return;
 
-        // Só existe uma entrega por vez: a atual precisa ser encerrada antes de definir outra
         if (ViewModel.SupplierInDelivery is { } current)
         {
             var confirm = await RangoWarn.CreateYesNo("Entrega em andamento",

@@ -14,7 +14,7 @@
         <StackPanel Classes="SupplyView">
             <DockPanel>
                 <Panel Classes="SearchTextBox">
-                    <TextBox Watermark="Procure por CNPJ ou Nome do fornecedor..." MaxLength="20" Name="SearchTextBox"
+                    <TextBox Watermark="Procure por código (SP-...), CNPJ ou nome..." MaxLength="20" Name="SearchTextBox"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                     <Image Source="{SvgImage /Assets/Icons/SVG/IconSearch.svg}" />
                 </Panel>
@@ -64,11 +64,12 @@
                     <Style Selector="DataGridColumnHeader:nth-child(1)">
                         <Setter Property="CornerRadius" Value="10 0 0 10" />
                     </Style>
-                    <Style Selector="DataGridColumnHeader:nth-child(6)">
+                    <Style Selector="DataGridColumnHeader:nth-child(7)">
                         <Setter Property="CornerRadius" Value="0 10 10 00" />
                     </Style>
                 </DataGrid.Styles>
                 <DataGrid.Columns>
+                    <DataGridTextColumn Header="Código" Width="0.8*" Binding="{Binding Code}" />
                     <DataGridTextColumn Header="CNPJ" Width="*" Binding="{Binding Cnpj}" />
                     <DataGridTextColumn Header="Nome" Width="*" Binding="{Binding Name}" />
                     <DataGridTextColumn Header="Telefone" Width="*" Binding="{Binding Phone}" />

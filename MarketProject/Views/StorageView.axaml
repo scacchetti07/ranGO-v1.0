@@ -14,7 +14,7 @@
         <StackPanel Classes="StorageStyles">
             <DockPanel>
                 <Panel Classes="SearchTextBox" DockPanel.Dock="Left">
-                    <TextBox Watermark="Procure por GTIN ou Nome do produto..." MaxLength="20" Name="SearchTextBox"
+                    <TextBox Watermark="Procure por código (PR-...), GTIN ou nome..." MaxLength="20" Name="SearchTextBox"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                     <Image Source="{SvgImage /Assets/Icons/SVG/IconSearch.svg}" />
                 </Panel>
@@ -66,11 +66,12 @@
                     <Style Selector="DataGridColumnHeader:nth-child(1)">
                         <Setter Property="CornerRadius" Value="10 0 0 10" />
                     </Style>
-                    <Style Selector="DataGridColumnHeader:nth-child(6)">
+                    <Style Selector="DataGridColumnHeader:nth-child(7)">
                         <Setter Property="CornerRadius" Value="0 10 10 00" />
                     </Style>
                 </DataGrid.Styles>
                 <DataGrid.Columns>
+                    <DataGridTextColumn Header="Código" Width="0.8*" Binding="{Binding Code}" />
                     <DataGridTextColumn Header="GTIN" Width="*" Binding="{Binding Gtin}" />
                     <DataGridTextColumn Header="Nome" Width="*" Binding="{Binding Name}" />
                     <DataGridTextColumn Header="Fornecedor" Width="*" Binding="{Binding Supply}" />

@@ -26,7 +26,7 @@ public partial class SupplyAddViewModel : ViewModelBase
     private Guid? _editingSupplierId;
     private List<ProductToSupplierDto> _stockProducts = [];
 
-    // Evita disparar as consultas de CNPJ/CEP enquanto os campos são preenchidos por código
+    /// <summary>Evita disparar as consultas de CNPJ/CEP enquanto os campos são preenchidos por código.</summary>
     private bool _isFilling;
 
     /// <summary>Disparado quando o fornecedor foi salvo com sucesso, com o nome do fornecedor.</summary>
@@ -35,7 +35,6 @@ public partial class SupplyAddViewModel : ViewModelBase
     /// <summary>Disparado quando o salvamento falha (validação ou serviço), com a mensagem para o usuário.</summary>
     public event Action<string>? SaveFailed;
 
-    // CNPJ
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [CustomValidation(typeof(SupplyAddViewModel), nameof(ValidateCnpj))]
@@ -44,7 +43,7 @@ public partial class SupplyAddViewModel : ViewModelBase
     public static ValidationResult? ValidateCnpj(string? cnpj, ValidationContext context)
         => CheckDigits(cnpj, [14], "CNPJ está incompleto e é obrigatório!");
 
-    // Nome fantasia (exibido) e razão social (vem da consulta do CNPJ)
+    /// <summary>Nome fantasia (exibido) e razão social (vem da consulta do CNPJ).</summary>
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Nome do fornecedor é obrigatório!")]
@@ -53,7 +52,6 @@ public partial class SupplyAddViewModel : ViewModelBase
 
     private string? _legalName;
 
-    // CEP
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [CustomValidation(typeof(SupplyAddViewModel), nameof(ValidateCep))]
@@ -62,7 +60,6 @@ public partial class SupplyAddViewModel : ViewModelBase
     public static ValidationResult? ValidateCep(string? cep, ValidationContext context)
         => CheckDigits(cep, [8], "CEP está incompleto e é obrigatório!");
 
-    // Endereço
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required(ErrorMessage = "Endereço é obrigatório!")]
@@ -79,7 +76,6 @@ public partial class SupplyAddViewModel : ViewModelBase
     private string? _city;
     private string? _complement;
 
-    // Prazo de entrega (dias)
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [CustomValidation(typeof(SupplyAddViewModel), nameof(ValidateDeadline))]
@@ -90,7 +86,7 @@ public partial class SupplyAddViewModel : ViewModelBase
             ? ValidationResult.Success
             : new ValidationResult("Prazo deve ser maior que zero!");
 
-    // Telefone: 0 = fixo (10 dígitos), 1 = WhatsApp/celular (11 dígitos)
+    /// <summary>Telefone: 0 = fixo (10 dígitos), 1 = WhatsApp/celular (11 dígitos).</summary>
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [CustomValidation(typeof(SupplyAddViewModel), nameof(ValidatePhone))]
@@ -105,7 +101,6 @@ public partial class SupplyAddViewModel : ViewModelBase
         return CheckDigits(phone, [expected], "Telefone está incompleto!");
     }
 
-    // Email
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [CustomValidation(typeof(SupplyAddViewModel), nameof(ValidateEmail))]
@@ -116,7 +111,7 @@ public partial class SupplyAddViewModel : ViewModelBase
             ? new ValidationResult("Email deve conter '@' e '.'")
             : ValidationResult.Success;
 
-    // Produto digitado no AutoComplete (ainda não confirmado com 'Enter')
+    /// <summary>Produto digitado no AutoComplete (ainda não confirmado com 'Enter').</summary>
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [CustomValidation(typeof(SupplyAddViewModel), nameof(ValidateProductName))]
@@ -284,7 +279,6 @@ public partial class SupplyAddViewModel : ViewModelBase
         }
         if (!string.IsNullOrWhiteSpace(info.Number)) Number = info.Number;
 
-        // O CEP dispara a busca no ViaCEP, que completa bairro e cidade
         Cep = info.Cep;
         if (!string.IsNullOrWhiteSpace(info.Street)) Street = info.Street;
     }
@@ -319,7 +313,6 @@ public partial class SupplyAddViewModel : ViewModelBase
 
         try
         {
-            // Bairro e cidade só vêm do ViaCEP: garante que o CEP digitado existe
             if (string.IsNullOrWhiteSpace(_city) && !await FillFromCepAsync(TextFormat.OnlyDigits(Cep)))
             {
                 SaveFailed?.Invoke("CEP informado é inválido e não existe.");

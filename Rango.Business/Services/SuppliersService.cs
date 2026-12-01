@@ -1,3 +1,4 @@
+using Rango.Business.Settings;
 using Rango.Business.Helpers;
 using System.Net;
 using Newtonsoft.Json;
@@ -70,7 +71,6 @@ public class SuppliersService : ISupplierServices
                 Cep: OnlyDigits(json.cep),
                 Street: json.logradouro ?? string.Empty,
                 Number: json.numero ?? string.Empty,
-                // A ReceitaWS pode devolver mais de um telefone separados por "/"
                 Phone: OnlyDigits(json.telefone?.Split('/')[0]),
                 Email: json.email ?? string.Empty);
 
@@ -88,6 +88,7 @@ public class SuppliersService : ISupplierServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             dto = Normalize(dto);
             var invalid = Validate(dto);
             if (invalid is not null)
@@ -97,7 +98,6 @@ public class SuppliersService : ISupplierServices
             if (restaurant is null)
                 return ResponseData<string>.Fail("Falha ao buscar restaurante associado.");
 
-            // O CNPJ é único por restaurante: um fornecedor excluído é reativado com os novos dados
             var supplierAdded = await _suppliersRepository.GetByCnpj(dto.Cnpj, restaurant.Id);
             if (supplierAdded is not null)
             {
@@ -125,6 +125,7 @@ public class SuppliersService : ISupplierServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             dto = Normalize(dto);
             var invalid = Validate(dto);
             if (invalid is not null)
@@ -146,11 +147,12 @@ public class SuppliersService : ISupplierServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var supplier = await _suppliersRepository.GetByIdAsync(supplierId);
             if (supplier is null)
                 return ResponseData<string>.Fail("Fornecedor não encontrado.");
 
-            await _suppliersRepository.Remove(supplier);
+            await _suppliersRepository.SoftDelete(supplier);
             return ResponseData<string>.Success("Fornecedor removido com sucesso!", null);
         }
         catch (Exception ex)
@@ -163,6 +165,7 @@ public class SuppliersService : ISupplierServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var suppliers = await _suppliersRepository.GetAllByRestaurantAsync(restaurantId);
             return ResponseData<List<Suppliers>>.Success("Fornecedores carregados.", suppliers);
         }
@@ -176,6 +179,7 @@ public class SuppliersService : ISupplierServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var suppliers = await _suppliersRepository.GetAllByRestaurantAsync(restaurantId);
             var list = suppliers
                 .Select(sp => new SupplierListDto(sp.Id, sp.DisplayName ?? sp.LegalName ?? string.Empty))
@@ -197,6 +201,7 @@ public class SuppliersService : ISupplierServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var supplier = await _suppliersRepository.GetInDeliveryAsync(restaurantId);
             return ResponseData<Suppliers>.Success(
                 supplier is null ? "Nenhuma entrega em andamento." : "Entrega em andamento.", supplier);
@@ -211,13 +216,13 @@ public class SuppliersService : ISupplierServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var supplier = await _suppliersRepository.GetByIdAsync(supplierId);
             if (supplier is null || supplier.RestaurantId != restaurantId)
                 return ResponseData<string>.Fail("Fornecedor não encontrado.");
             if (supplier.Status == SupplierStatus.IN_TRANSIT)
                 return ResponseData<string>.Fail("Este fornecedor já está com uma entrega em andamento.");
 
-            // Só uma entrega por vez: a anterior (se houver) é encerrada
             var current = await _suppliersRepository.GetInDeliveryAsync(restaurantId);
             if (current is not null)
                 current.Status = SupplierStatus.AVAILABLE;
@@ -237,6 +242,7 @@ public class SuppliersService : ISupplierServices
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var current = await _suppliersRepository.GetInDeliveryAsync(restaurantId);
             if (current is null)
                 return ResponseData<string>.Success("Nenhuma entrega em andamento.", null);

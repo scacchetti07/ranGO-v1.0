@@ -19,7 +19,7 @@ public partial class HomeView : Window
 {
     private Button? _selectedButton;
 
-    // Chamando as funcionalidades do HomeViewModel
+    /// <summary>ViewModel da tela principal (navegação entre as abas).</summary>
     private HomeViewModel ViewModel => DataContext as HomeViewModel;
     
     public HomeView()
@@ -41,25 +41,24 @@ public partial class HomeView : Window
         this.ResponsiveWindow();
     }
 
-    // Método que verifica se a variável do botão selecionado é nula,
-    // Caso for verdade, ele retorna nada, se não for, ele remove o estilo de selecionado
+    /// <summary>Remove o estilo de selecionado do botão atual, se houver.</summary>
     private void unSelectButton()
     {
         _selectedButton?.Classes.Remove("isSelected");
     }
 
-    // Método que adiciona uma seleção visual no botão clicado
+    /// <summary>Adiciona a seleção visual no botão clicado.</summary>
     private void selectButton(Button? btn)
     {
         _selectedButton = btn;
         _selectedButton.Classes.Add("isSelected");
     }
 
-    // Método que verifica se aquele botão 
+    /// <summary>Move a seleção visual do botão anterior para o botão clicado.</summary>
     private void toggleSelectedButton(Button? btn)
     {
-        unSelectButton(); // ele remove o estilo caso a variável _selectedButton tiver algum valor
-        selectButton(btn); // ele adiciona o estilo de selecionado ao botão clicado
+        unSelectButton();
+        selectButton(btn);
     }
     
     private void btnDashboard(object sender, RoutedEventArgs e)

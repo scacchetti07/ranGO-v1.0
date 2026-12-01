@@ -2,13 +2,18 @@
 
 namespace Rango.Business.Models;
 
+/// <summary>Cardápio do restaurante (um por restaurante).</summary>
 public class Menus
 {
     public Guid Id { get; set; }
     public string? Name { get; set; }
+    public Guid RestaurantId { get; set; }
 
     [JsonIgnore]
-    public required Restaurants Restaurant { get; set; }
+    public Restaurants? Restaurant { get; set; }
+
+    [JsonIgnore]
+    public List<Dishes>? Dishes { get; set; }
 
     public Menus()
     {

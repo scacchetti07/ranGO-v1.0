@@ -1,3 +1,4 @@
+using Rango.Business.Settings;
 using Rango.Business.Helpers;
 using Rango.Business.DTOs;
 using Rango.Business.DTOs.Products;
@@ -26,6 +27,7 @@ public class ProductsService : IProductsService
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var products = await _productRepository.GetAllByRestaurantAsync(restaurantId);
             return ResponseData<List<Products>>.Success("Produtos carregados.", products);
         }
@@ -39,6 +41,7 @@ public class ProductsService : IProductsService
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var restaurant = await _restaurantRepository.GetById(dto.RestaurantId);
             if (restaurant is null)
                 return ResponseData<string>.Fail("Falha ao buscar restaurante associado.");
@@ -70,6 +73,7 @@ public class ProductsService : IProductsService
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var product = await _productRepository.GetByGtinAsync(dto.Gtin, dto.RestaurantId);
             if (product is null)
                 return ResponseData<string>.Fail("Produto não encontrado no estoque.");
@@ -82,7 +86,6 @@ public class ProductsService : IProductsService
             product.Total = dto.Quantity;
             product.UpdatedAt = DateTime.Now;
 
-            // Um limite por contexto (dias úteis, fins de semana, eventos): atualiza o existente ou cria
             product.Limits ??= [];
             foreach (var limitDto in dto.Limits)
             {
@@ -109,11 +112,12 @@ public class ProductsService : IProductsService
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             var product = await _productRepository.GetByIdAsync(productId);
             if (product is null || product.RestaurantId != restaurantId)
                 return ResponseData<string>.Fail("Produto não encontrado no estoque.");
 
-            await _productRepository.Remove(product);
+            await _productRepository.SoftDelete(product);
             return ResponseData<string>.Success("Produto removido com sucesso!", null);
         }
         catch (Exception ex)
@@ -126,6 +130,7 @@ public class ProductsService : IProductsService
     {
         try
         {
+            using var _gate = await DbGate.EnterAsync();
             if (amount <= 0)
                 return ResponseData<Products>.Fail("Informe uma quantidade maior que zero para quitar.");
 

@@ -48,12 +48,15 @@ public class ProductsMapping : IEntityTypeConfiguration<Products>
 
 public class ProductLimitsMapping : IEntityTypeConfiguration<ProductLimits>
 {
+    /// <summary>
+    /// O Id é gerado no código (ValueGeneratedNever): assim um limite novo em um produto já rastreado
+    /// vira INSERT, e não UPDATE.
+    /// </summary>
     public void Configure(EntityTypeBuilder<ProductLimits> builder)
     {
         builder.ToTable("products_limits");
         builder.HasKey(l => l.Id);
-
-        builder.Property(l => l.Id).HasColumnName("id");
+        builder.Property(l => l.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(l => l.ProductId).HasColumnName("product_id");
         builder.Property(l => l.MinLimit).HasColumnName("min_limit").HasPrecision(10, 2);
         builder.Property(l => l.MaxLimit).HasColumnName("max_limit").HasPrecision(10, 2);

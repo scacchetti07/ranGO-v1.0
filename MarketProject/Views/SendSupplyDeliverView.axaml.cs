@@ -17,7 +17,7 @@ public partial class SendSupplyDeliverView : Window
 
     private SendSupplyDeliverViewModel ViewModel => (DataContext as SendSupplyDeliverViewModel)!;
 
-    // Necessário para o designer do Avalonia
+    /// <summary>Necessário para o designer do Avalonia.</summary>
     public SendSupplyDeliverView()
     {
         InitializeComponent();
@@ -48,7 +48,7 @@ public partial class SendSupplyDeliverView : Window
     private async void OnDeclareFailed(string message)
         => await RangoWarn.Create("Não foi possível definir a entrega", message, MessageBoxFlags.ERROR).ShowAsync();
 
-    // Tab completa com o primeiro fornecedor que corresponde ao texto digitado
+    /// <summary>Tab completa com o primeiro fornecedor que corresponde ao texto digitado.</summary>
     private void SupplyAutoComplete_OnTabPressed(object? sender, KeyEventArgs e)
     {
         if (sender is not AutoCompleteBox autoComplete) return;

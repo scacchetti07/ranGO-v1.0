@@ -1,14 +1,20 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿namespace Rango.Business.Models;
 
-namespace Rango.Business.Models;
-
+/// <summary>Categoria de pratos do cardápio (compartilhada entre os restaurantes).</summary>
 public class Categories
 {
     public Guid Id { get; internal set; }
     public string? Name { get; set; }
-    public DateOnly CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    public Categories()
+    {
+        Id = Guid.NewGuid();
+    }
+
+    public Categories(string name) : this()
+    {
+        Name = name;
+        CreatedAt = DateTime.Now;
+    }
 }

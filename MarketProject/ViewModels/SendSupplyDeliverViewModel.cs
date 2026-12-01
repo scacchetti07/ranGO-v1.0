@@ -70,7 +70,6 @@ public partial class SendSupplyDeliverViewModel : ViewModelBase
     {
         SelectedSupplier = _suppliers.FirstOrDefault(s =>
             string.Equals(s.DisplayName, value?.Trim(), StringComparison.CurrentCultureIgnoreCase));
-        // O setter valida antes do OnXChanged: revalida com o fornecedor já selecionado
         ValidateProperty(value, nameof(SupplierName));
     }
 

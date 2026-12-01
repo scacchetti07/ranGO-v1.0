@@ -33,7 +33,7 @@ namespace Rango.App.Views;
 
 public partial class OptionsView : UserControl
 {
-    // Acrescentar no caminho da backup, a data atual e uma pasta respectiva.
+    /// <summary>Acrescentar no caminho da backup, a data atual e uma pasta respectiva.</summary>
     private const string BackupPath = @"C:\ranGO\Backup";
     
     private RestoringData_MsgBox loading = new();
@@ -55,8 +55,6 @@ public partial class OptionsView : UserControl
 
     private void RestoreButton_OnClick(object sender, RoutedEventArgs e)
     {
-        // TODO: Restaurar backup: abrir FolderPicker em BackupPath, exibir ShowLoadingScreen(folder.Name), ler cada arquivo de
-        //       _backupFilesName (JSON), substituir os dados de Suppliers/Products/Orders/Dishes no banco e notificar as telas para recarregar.
     }
 
     private void ShowLoadingScreen(string folder)

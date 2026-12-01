@@ -1,6 +1,7 @@
 ﻿using System.Threading.Tasks;
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
+using Rango.App.Controls;
 using Rango.App.ViewModels;
 
 namespace Rango.App.Views;
@@ -12,18 +13,28 @@ public partial class DashboardView : UserControl
     public DashboardView()
     {
         InitializeComponent();
-        // TODO: Carregar os 3 últimos pratos do cardápio em FoodCardsStackPanel (FoodDashboardCards) e atualizar quando o cardápio mudar.
+        AddHandler(FoodDashboardCards.ViewRequestedEvent, OnDishViewRequested);
 
-        // Recarrega sempre que a aba volta a ser exibida, refletindo a entrega definida em Fornecedores
         Loaded += async (_, _) => await LoadAsync();
     }
 
     private async Task LoadAsync()
     {
-        // O DataContext herdado do HomeView não é nulo, por isso a checagem é pelo tipo do ViewModel
         if (ViewModel is null)
-            DataContext = ((ServiceProvider)this.FindResource(typeof(ServiceProvider))!)
-                .GetRequiredService<DashboardViewModel>();
+            DataContext = GetService<DashboardViewModel>();
         await ViewModel!.LoadAsync();
     }
+
+    /// <summary>Prato recente: abre o cadastro em modo visualização.</summary>
+    private async void OnDishViewRequested(object? sender, DishRequestEventArgs e)
+    {
+        var view = new ManageFoodView(GetService<ManageFoodViewModel>(), e.Dish, readOnly: true)
+        {
+            Title = "Prato - ranGO!"
+        };
+        await view.ShowDialog((Window)TopLevel.GetTopLevel(this)!);
+    }
+
+    private T GetService<T>() where T : notnull
+        => ((ServiceProvider)this.FindResource(typeof(ServiceProvider))!).GetRequiredService<T>();
 }

@@ -8,6 +8,7 @@ using Rango.App.Helpers;
 using Rango.App.Services;
 using Rango.Business.DTOs;
 using Rango.Business.Enums;
+using Rango.Business.Helpers;
 using Rango.Business.Interfaces.Services;
 using Rango.Business.Models;
 
@@ -32,7 +33,7 @@ public partial class SupplyViewModel : ViewModelBase
     /// <summary>Linhas exibidas no SupplyDataGrid.</summary>
     public ObservableCollection<SupplyDataGrid> Items { get; } = [];
 
-    /// <summary>Texto da busca: com dígitos filtra pelo CNPJ, senão pelo nome.</summary>
+    /// <summary>Texto da busca: "SP-..." filtra pelo código, com dígitos pelo CNPJ, senão pelo nome.</summary>
     [ObservableProperty]
     private string? _searchText;
 
@@ -92,9 +93,12 @@ public partial class SupplyViewModel : ViewModelBase
         if (!string.IsNullOrEmpty(search))
         {
             var digits = TextFormat.OnlyDigits(search);
-            filtered = search.Any(char.IsDigit)
-                ? filtered.Where(s => (s.Cnpj ?? string.Empty).Contains(digits))
-                : filtered.Where(s => (s.DisplayName ?? string.Empty).Contains(search, StringComparison.CurrentCultureIgnoreCase));
+            if (DisplayCode.LooksLikeCode(DisplayCode.Supplier, search))
+                filtered = filtered.Where(s => DisplayCode.Matches(DisplayCode.Supplier, s.Id, search));
+            else if (search.Any(char.IsDigit))
+                filtered = filtered.Where(s => (s.Cnpj ?? string.Empty).Contains(digits));
+            else
+                filtered = filtered.Where(s => (s.DisplayName ?? string.Empty).Contains(search, StringComparison.CurrentCultureIgnoreCase));
         }
 
         Items.Clear();
@@ -111,6 +115,7 @@ public partial class SupplyViewModel : ViewModelBase
 
         return new SupplyDataGrid(
             supply.Id,
+            DisplayCode.For(DisplayCode.Supplier, supply.Id),
             TextFormat.Cnpj(supply.Cnpj),
             supply.DisplayName ?? supply.LegalName ?? string.Empty,
             TextFormat.Phone(supply.PhoneNumber),
@@ -120,4 +125,4 @@ public partial class SupplyViewModel : ViewModelBase
     }
 }
 
-public record SupplyDataGrid(Guid Id, string Cnpj, string Name, string Phone, string Cep, string Products, string Date);
+public record SupplyDataGrid(Guid Id, string Code, string Cnpj, string Name, string Phone, string Cep, string Products, string Date);

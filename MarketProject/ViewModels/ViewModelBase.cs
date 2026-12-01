@@ -50,11 +50,10 @@ public partial class ViewModelBase : ObservableValidator, INotifyDataErrorInfo
             return;
 
         _touchedProperties.Add(name);
-        // O erro já foi calculado no setter: avisa a tela para buscá-lo agora que o campo foi preenchido
         _visibleErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(name));
     }
 
-    // Vazio, máscara sem dígitos ("__.___-___") ou número zerado contam como "nada digitado"
+    /// <summary>Vazio, máscara sem dígitos ("__.___-___") ou número zerado contam como "nada digitado".</summary>
     private static bool HasUserValue(object? value) => value switch
     {
         null => false,

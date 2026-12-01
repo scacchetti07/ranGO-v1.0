@@ -19,7 +19,7 @@ public partial class RemoveProductView : Window
 
     private RemoveProductViewModel ViewModel => (DataContext as RemoveProductViewModel)!;
 
-    // Necessário para o designer do Avalonia
+    /// <summary>Necessário para o designer do Avalonia.</summary>
     public RemoveProductView()
     {
         InitializeComponent();
@@ -56,7 +56,7 @@ public partial class RemoveProductView : Window
     private void PreviewDigits(object? sender, TextInputEventArgs e)
         => e.Handled = !Regex.IsMatch(e.Text!, @"^[0-9]+$");
 
-    // Quantidade pode ser fracionada (ex.: 1,5 kg)
+    /// <summary>Quantidade pode ser fracionada (ex.: 1,5 kg).</summary>
     private void PreviewAmount(object? sender, TextInputEventArgs e)
         => e.Handled = !Regex.IsMatch(e.Text!, @"^[0-9,]+$");
 

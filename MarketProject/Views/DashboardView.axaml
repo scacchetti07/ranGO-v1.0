@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ctlr="clr-namespace:Rango.App.Controls"
              xmlns:vm="clr-namespace:Rango.App.ViewModels"
+             xmlns:models="using:Rango.Business.Models"
              mc:Ignorable="d" d:DesignWidth="1581" d:DesignHeight="1026"
              x:Class="Rango.App.Views.DashboardView"
              x:DataType="vm:DashboardViewModel"
@@ -18,7 +19,8 @@
                 <ctlr:StorageDashboardCard ProductCount="{Binding ProductCount}"
                                            StockPercentage="{Binding StockPercentage}" />
                 <ctlr:SupplyDashboardCard x:Name="CardSupplyDashboard" CurrentSupply="{Binding CurrentSupply}" />
-                <ctlr:OrderDashboardCard />
+                <ctlr:OrderDashboardCard OpenOrders="{Binding OpenOrders}"
+                                         OpenPercentage="{Binding OpenOrdersPercentage}" />
                 <ctlr:RecentlyBackupDashboardCard />
                 
             </StackPanel>
@@ -27,7 +29,23 @@
             <Grid ColumnDefinitions="Auto, *">
                 <TextBlock Text="PRATOS RECÉM ADICIONADOS" FontSize="18" Margin="21 0"/>
                 
-                <StackPanel Grid.Column="0" HorizontalAlignment="Left" Margin="107 0 0 0" Orientation="Horizontal" Spacing="150" Name="FoodCardsStackPanel"/>
+                <ItemsControl Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="107 0 0 0"
+                              Name="FoodCardsStackPanel" ItemsSource="{Binding MostRecentlyFood}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="150" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:Dishes">
+                            <ctlr:FoodDashboardCards CurrentFood="{Binding}" Cursor="Hand"
+                                                     ToolTip.Tip="Clique para ver os detalhes do prato" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding HasNoRecentFood}"
+                           Text="Nenhum prato cadastrado ainda. Os pratos adicionados ao cardápio aparecem aqui."
+                           FontSize="18" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
         </Border>
     </Grid>

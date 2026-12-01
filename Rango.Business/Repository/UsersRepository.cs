@@ -22,4 +22,20 @@ public class UsersRepository : IUsersRepository
             .Where(u => u.Email == email)
             .ToListAsync();
     }
+
+    public async Task<List<Users>> GetAllByRestaurantAsync(Guid restaurantId)
+    {
+        return await _context.Users
+            .AsNoTracking()
+            .Where(u => u.RestaurantId == restaurantId)
+            .OrderBy(u => u.FullName)
+            .ToListAsync();
+    }
+
+    public async Task<Users?> GetByIdAsync(Guid userId)
+    {
+        return await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId);
+    }
 }

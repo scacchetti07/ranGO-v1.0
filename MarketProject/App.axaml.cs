@@ -6,6 +6,8 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rango.App.Extensions;
+using Rango.App.Services;
+using Rango.Business.Interfaces.Services;
 using Rango.App.ViewModels;
 using Rango.App.Views;
 using Rango.Business.Settings;
@@ -40,10 +42,11 @@ public partial class App : Application
 
         string connectionString = Config.GetConnectionString("DefaultConnection");
         string viaCepUrl = Config.GetConnectionString("ViaCepHost");
-        collection.AddCommonServices(connectionString, viaCepUrl);
+        collection.AddCommonServices(connectionString, viaCepUrl, Config);
 
         _provider = collection.BuildServiceProvider();
         Resources[typeof(ServiceProvider)] = _provider;
+        DishPhotoLoader.Initialize(_provider.GetRequiredService<IPhotoStorage>());
 
         var vm = _provider.GetRequiredService<LoginPageViewModel>();
 

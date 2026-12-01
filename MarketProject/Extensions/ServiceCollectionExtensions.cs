@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rango.App.Services;
 using Rango.App.ViewModels;
@@ -7,16 +8,20 @@ using Rango.Business.Interfaces.Services;
 using Rango.Business.Interfaces.Settings;
 using Rango.Business.Repository;
 using Rango.Business.Services;
+using Rango.Business.Services.Storage;
 using Rango.Business.Settings;
 using System;
+using System.Net.Http;
 
 namespace Rango.App.Extensions;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddCommonServices(this IServiceCollection collection, string connectionString, string viaCepUrl)
+    public static IServiceCollection AddCommonServices(this IServiceCollection collection, string connectionString, string viaCepUrl,
+        IConfiguration? configuration = null)
     {
         InjectDefault(collection, connectionString, viaCepUrl);
+        InjectPhotoStorage(collection, configuration);
         InjectRepositories(collection);
         InjectServices(collection);
         InjectScreens(collection);
@@ -30,16 +35,33 @@ public static class ServiceCollectionExtensions
         collection.AddSingleton<IUserSession, UserSession>();
         collection.AddHttpClient<IAddressesServices, AddressesService>(cl =>
         {
-            // A barra final é necessária para que a rota relativa "{cep}/json/" mantenha o "/ws" da URL base
             cl.BaseAddress = new Uri(viaCepUrl.TrimEnd('/') + "/");
             cl.Timeout = TimeSpan.FromSeconds(10);
         });
     }
 
-    public static void InjectRepositories(IServiceCollection collection) 
+    /// <summary>
+    /// Fotos no Supabase Storage quando "Supabase:Url", "Supabase:ServiceKey" e "Supabase:PhotosBucket"
+    /// estão preenchidos; senão, em pasta local (%LOCALAPPDATA%\Rango\photos).
+    /// </summary>
+    public static void InjectPhotoStorage(IServiceCollection collection, IConfiguration? configuration)
+    {
+        var url = configuration?["Supabase:Url"];
+        var key = configuration?["Supabase:ServiceKey"];
+        var bucket = configuration?["Supabase:PhotosBucket"];
+
+        if (!string.IsNullOrWhiteSpace(url) && !string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(bucket))
+            collection.AddSingleton<IPhotoStorage>(_ => new SupabasePhotoStorage(
+                new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, url, key, bucket));
+        else
+            collection.AddSingleton<IPhotoStorage>(_ => new LocalPhotoStorage());
+    }
+
+    public static void InjectRepositories(IServiceCollection collection)
     {
         collection.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<RangoContext>());
         collection.AddScoped<IDishesRepository, DishesRepository>();
+        collection.AddScoped<IOrdersRepository, OrdersRepository>();
         collection.AddScoped<IProductRepository, ProductRepository>();
         collection.AddScoped<ISuppliersRepository, SuppliersRepository>();
         collection.AddScoped<IRestaurantRepository, RestaurantRepository>();
@@ -52,9 +74,11 @@ public static class ServiceCollectionExtensions
         collection.AddScoped<IProductsService, ProductsService>();
         collection.AddScoped<ISupplierServices, SuppliersService>();
         collection.AddScoped<IUsersService, UsersService>();
+        collection.AddScoped<IDishesService, DishesService>();
+        collection.AddScoped<IOrdersService, OrdersService>();
     }
 
-    public static void InjectScreens(IServiceCollection collection) 
+    public static void InjectScreens(IServiceCollection collection)
     {
         collection.AddTransient<LoginPageViewModel>();
         collection.AddTransient<HomeViewModel>();
@@ -65,5 +89,9 @@ public static class ServiceCollectionExtensions
         collection.AddTransient<RemoveProductViewModel>();
         collection.AddTransient<SendSupplyDeliverViewModel>();
         collection.AddTransient<DashboardViewModel>();
+        collection.AddTransient<OrderHomeViewModel>();
+        collection.AddTransient<ManageOrderViewModel>();
+        collection.AddTransient<FoodMenuViewModel>();
+        collection.AddTransient<ManageFoodViewModel>();
     }
 }

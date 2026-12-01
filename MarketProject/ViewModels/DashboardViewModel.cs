@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -28,13 +29,34 @@ public partial class DashboardViewModel : ViewModelBase
     [ObservableProperty]
     private double _stockPercentage;
 
-    // TODO: Carregar os 3 últimos pratos do cardápio quando o mapeamento de dishes/menu estiver pronto.
-    public List<Dishes> MostRecentlyFood { get; set; } = new();
+    /// <summary>Pedidos não fechados (OrderDashboardCard).</summary>
+    [ObservableProperty]
+    private int _openOrders;
 
-    public DashboardViewModel(ISupplierServices supplierServices, IProductsService productsService, IUserSession session)
+    /// <summary>% dos pedidos em andamento sobre o total de pedidos (OrderDashboardCard).</summary>
+    [ObservableProperty]
+    private double _openOrdersPercentage;
+
+    /// <summary>Os 3 pratos adicionados mais recentemente ao cardápio.</summary>
+    public ObservableCollection<Dishes> MostRecentlyFood { get; } = [];
+
+    [ObservableProperty]
+    private bool _hasNoRecentFood;
+
+    private readonly IOrdersService _ordersService;
+    private readonly IDishesService _dishesService;
+
+    public DashboardViewModel(
+        ISupplierServices supplierServices,
+        IProductsService productsService,
+        IOrdersService ordersService,
+        IDishesService dishesService,
+        IUserSession session)
     {
         _supplierServices = supplierServices;
         _productsService = productsService;
+        _ordersService = ordersService;
+        _dishesService = dishesService;
         _session = session;
     }
 
@@ -47,6 +69,17 @@ public partial class DashboardViewModel : ViewModelBase
         var list = products.isValid ? products.data ?? [] : [];
         ProductCount = list.Count;
         StockPercentage = CalculateStockPercentage(list, DateTime.Today);
+
+        var orders = await _ordersService.GetOrders(_session.RestaurantId);
+        var orderList = orders.isValid ? orders.data ?? [] : [];
+        OpenOrders = orderList.Count(o => o.Status != OrderStatusEnum.CLOSED);
+        OpenOrdersPercentage = orderList.Count == 0 ? 0 : OpenOrders * 100.0 / orderList.Count;
+
+        var dishes = await _dishesService.GetDishes(_session.RestaurantId);
+        MostRecentlyFood.Clear();
+        foreach (var dish in (dishes.isValid ? dishes.data ?? [] : []).OrderByDescending(d => d.CreatedAt).Take(3))
+            MostRecentlyFood.Add(dish);
+        HasNoRecentFood = MostRecentlyFood.Count == 0;
     }
 
     /// <summary>
@@ -65,7 +98,6 @@ public partial class DashboardViewModel : ViewModelBase
             var limit = product.Limits?.FirstOrDefault(l => l.Context == context);
             if (limit is null || limit.MaxLimit <= 0) continue;
 
-            // Um produto acima do máximo conta como 100% dele, para não mascarar os que estão em falta
             total += Math.Min(product.Total, limit.MaxLimit);
             max += limit.MaxLimit;
         }

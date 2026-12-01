@@ -26,6 +26,7 @@
             <StackPanel Opacity="0.5">
                 <TextBlock Text="Preço: "/>
                 <TextBlock FontWeight="Bold" x:Name="FoodPriceTextBlock"/>
+                <TextBlock x:Name="FoodCodeTextBlock" Margin="12 0 0 0"/>
             </StackPanel>
         </StackPanel>
         

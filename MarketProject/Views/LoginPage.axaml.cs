@@ -6,7 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Rango.App.ViewModels;
-using Microsoft.Extensions.DependencyInjection; // biblioteca da injeção de dependência
+using Microsoft.Extensions.DependencyInjection;
 using Rango.App.Extensions;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;

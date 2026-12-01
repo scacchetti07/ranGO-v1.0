@@ -18,14 +18,11 @@ public partial class StorageView : UserControl
     public StorageView()
     {
         InitializeComponent();
-        // O ServiceProvider só é alcançável via FindResource depois que a view entra na árvore visual
         Loaded += async (_, _) => await LoadProductsAsync();
     }
 
     private async Task LoadProductsAsync()
     {
-        // Sem popups no carregamento: lista vazia ou falha aparecem no estado vazio da própria tela
-        // O DataContext herdado do HomeView não é nulo, por isso a checagem é pelo tipo do ViewModel
         if (_vm is null)
             DataContext = GetService<StorageViewModel>();
         await _vm!.LoadProductsAsync();
@@ -33,7 +30,6 @@ public partial class StorageView : UserControl
 
     private async void RegisterProductButton(object? sender, RoutedEventArgs e)
     {
-        // Todo produto precisa de um fornecedor: sem nenhum cadastrado, o modal nem abre
         if (!await _vm!.HasSuppliersAsync())
         {
             await RangoWarn.Create("Nenhum fornecedor cadastrado",
@@ -79,7 +75,7 @@ public partial class StorageView : UserControl
             $"O '{row.Name}' foi removido do estoque com sucesso!");
     }
 
-    // Quitar produto: dá baixa de uma quantidade no total em estoque
+    /// <summary>Quitar produto: dá baixa de uma quantidade no total em estoque.</summary>
     private async void RemoveProductButton(object? sender, RoutedEventArgs e)
     {
         var removeProductView = new RemoveProductView(GetService<RemoveProductViewModel>())

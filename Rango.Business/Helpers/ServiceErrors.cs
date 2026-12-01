@@ -17,7 +17,6 @@ public static class ServiceErrors
     {
         Log(ex);
 
-        // O Postgres respondeu: a conexão funcionou, o erro é do comando (dados, estrutura ou permissão)
         var postgres = Find<PostgresException>(ex);
         if (postgres is not null)
         {
@@ -33,7 +32,6 @@ public static class ServiceErrors
             };
         }
 
-        // Sem resposta do servidor: rede, DNS, timeout ou SSL
         if (Find<NpgsqlException>(ex) is not null || Find<SocketException>(ex) is not null || Find<TimeoutException>(ex) is not null)
             return "Não foi possível conectar ao banco de dados. Verifique sua conexão e tente novamente.";
 
@@ -59,7 +57,6 @@ public static class ServiceErrors
         }
         catch
         {
-            // O log nunca deve derrubar a operação
         }
     }
 }

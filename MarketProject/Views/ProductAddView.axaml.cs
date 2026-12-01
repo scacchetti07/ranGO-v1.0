@@ -22,7 +22,7 @@ public partial class ProductAddView : Window
 
     private ProductAddViewModel ViewModel => (DataContext as ProductAddViewModel)!;
 
-    // Necessário para o designer do Avalonia
+    /// <summary>Necessário para o designer do Avalonia.</summary>
     public ProductAddView()
     {
         InitializeComponent();
@@ -70,14 +70,14 @@ public partial class ProductAddView : Window
         e.Handled = !regex.IsMatch(e.Text!);
     }
 
-    // Preço no formato brasileiro: dígitos, separador de milhar (.) e decimal (,)
+    /// <summary>Preço no formato brasileiro: dígitos, separador de milhar (.) e decimal (,).</summary>
     private void PreviewPriceChanged(object? sender, TextInputEventArgs e)
     {
         Regex regex = new(@"^[0-9.,]+$");
         e.Handled = !regex.IsMatch(e.Text!);
     }
 
-    // Tab completa o fornecedor com o primeiro item que corresponde ao texto digitado
+    /// <summary>Tab completa o fornecedor com o primeiro item que corresponde ao texto digitado.</summary>
     private void SupplyAutoComplete_OnTabPressed(object? sender, KeyEventArgs e)
     {
         if (sender is not AutoCompleteBox autoComplete)
