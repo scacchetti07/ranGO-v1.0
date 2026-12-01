@@ -3,8 +3,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
+using Avalonia.Reactive;
 
-namespace MarketProject.Extensions;
+namespace Rango.App.Extensions;
 
 public static class WindowExtensions
 {
@@ -21,7 +22,7 @@ public static class WindowExtensions
         window.Content = layoutTransformControl;
 
         ((Application.Current.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime).MainWindow ?? window)
-            .GetObservable(Window.ClientSizeProperty).Subscribe(size =>
+            .GetObservable(Window.ClientSizeProperty).Subscribe(new AnonymousObserver<Size>(size =>
         {
             var currentScreen = (Application.Current.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
                 .MainWindow;
@@ -35,6 +36,6 @@ public static class WindowExtensions
             var layoutTransform = window.Content as LayoutTransformControl;
             
             layoutTransform.LayoutTransform = new ScaleTransform(scalex, scaley);
-        });
+        }));
     }
 }

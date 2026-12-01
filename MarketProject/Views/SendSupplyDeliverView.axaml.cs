@@ -1,54 +1,71 @@
-using System.Collections.Generic;
+﻿using System;
 using System.Linq;
-using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.ViewModels;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
+using Rango.App.Helpers;
+using Rango.App.ViewModels;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class SendSupplyDeliverView : Window
 {
-    public delegate void SendSupplyToDeliver(Supply? supply);
+    /// <summary>Disparado após declarar a entrega, com o nome do fornecedor.</summary>
+    public event Action<string>? DeliveryDeclared;
 
-    public event SendSupplyToDeliver SendSupply;
-    
+    private SendSupplyDeliverViewModel ViewModel => (DataContext as SendSupplyDeliverViewModel)!;
+
+    /// <summary>Necessário para o designer do Avalonia.</summary>
     public SendSupplyDeliverView()
     {
         InitializeComponent();
-        SupplyNameAutoCompleteBox.AddHandler(KeyDownEvent, (sender, e) =>
-        {
-            if (sender is not AutoCompleteBox autoComplete)
-                return;
-            if (e.Key != Avalonia.Input.Key.Tab || autoComplete.Text is null || autoComplete.Text.Trim() == "")
-                return;
-
-            string item = autoComplete.ItemsSource!
-                .Cast<string>()
-                .FirstOrDefault(item =>
-                    autoComplete.TextFilter?.Invoke(autoComplete.Text, item) ?? true);
-            if (item is null)
-                return;
-
-            autoComplete.Text = item;
-            autoComplete.CaretIndex = autoComplete.Text.Length;
-            e.Handled = true;
-        }, RoutingStrategies.Tunnel);
-
-        SupplyNameAutoCompleteBox.ItemsSource = Database.SupplyList.Select(s => s.Name);
     }
 
-    private void ReturnButton_OnClick(object sender, RoutedEventArgs e)
+    public SendSupplyDeliverView(SendSupplyDeliverViewModel viewModel) : this()
     {
-        List<string> textBoxes = GetTextBoxes();
-        if (textBoxes.TrueForAll(txt => string.IsNullOrEmpty(txt)))
+        DataContext = viewModel;
+        SupplyNameAutoCompleteBox.AddHandler(KeyDownEvent, SupplyAutoComplete_OnTabPressed, RoutingStrategies.Tunnel);
+
+        viewModel.DeliveryDeclared += OnDeliveryDeclared;
+        viewModel.DeclareFailed += OnDeclareFailed;
+        Closed += (_, _) =>
+        {
+            viewModel.DeliveryDeclared -= OnDeliveryDeclared;
+            viewModel.DeclareFailed -= OnDeclareFailed;
+        };
+
+        Opened += async (_, _) => await viewModel.LoadSuppliersAsync();
+    }
+
+    private void OnDeliveryDeclared(string supplierName)
+    {
+        DeliveryDeclared?.Invoke(supplierName);
+        Close();
+    }
+
+    private async void OnDeclareFailed(string message)
+        => await RangoWarn.Create("Não foi possível definir a entrega", message, MessageBoxFlags.ERROR).ShowAsync();
+
+    /// <summary>Tab completa com o primeiro fornecedor que corresponde ao texto digitado.</summary>
+    private void SupplyAutoComplete_OnTabPressed(object? sender, KeyEventArgs e)
+    {
+        if (sender is not AutoCompleteBox autoComplete) return;
+        if (e.Key != Key.Tab || string.IsNullOrWhiteSpace(autoComplete.Text)) return;
+
+        var item = ViewModel.SupplierNames
+            .FirstOrDefault(name => name.Contains(autoComplete.Text, StringComparison.CurrentCultureIgnoreCase));
+        if (item is null) return;
+
+        autoComplete.Text = item;
+        autoComplete.CaretIndex = item.Length;
+        e.Handled = true;
+    }
+
+    private void ReturnButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.HasUnsavedData)
         {
             Close();
             return;
@@ -56,56 +73,9 @@ public partial class SendSupplyDeliverView : Window
 
         Dispatcher.UIThread.Post(async () =>
         {
-            var checkMsgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-            {
-                ContentHeader = "Dados ainda digitados.",
-                ContentMessage = "Ainda existem dados escritos nos campos \nRealmente deseja sair desta tela?",
-                ButtonDefinitions = ButtonEnum.YesNo,
-                Icon = MsBox.Avalonia.Enums.Icon.Info,
-                CanResize = false,
-                ShowInCenter = true,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                SystemDecorations = SystemDecorations.BorderOnly
-            });
-            var result = await checkMsgBox.ShowAsync();
+            var result = await RangoWarn.CreateYesNo("Dados ainda digitados.",
+                "Ainda existem dados escritos nos campos \nRealmente deseja sair desta tela?").ShowAsync();
             if (result == ButtonResult.Yes) Close();
-
         }, DispatcherPriority.Background);
-    }
-
-    private List<string> GetTextBoxes() =>
-    [
-        SupplyNameAutoCompleteBox.Text,
-        DeliverTextBox.Text,
-        CnpjTextBox.Text
-    ];
-
-    private void DeliverSupplyButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        List<string> textBoxes = GetTextBoxes();
-        if (textBoxes.TrueForAll(t => t is null)) return;
-
-        var selectedSupply = SupplyController.FindSupplyByName(SupplyNameAutoCompleteBox.Text);
-        if (selectedSupply is null)
-        {
-            SendSupply?.Invoke(null);
-            return;
-        }
-
-        selectedSupply.InDeliver = true;
-        SupplyController.UpdateSupply(selectedSupply);
-        SendSupply?.Invoke(selectedSupply);
-        Close();    
-    }
-
-    private void SupplyNameAutoCompleteBox_OnTextChanged(object sender, TextChangedEventArgs e)
-    {
-        var keyword = SupplyNameAutoCompleteBox.Text;
-        var selectedSupply = SupplyController.FindSupplyByName(keyword);
-        if (selectedSupply is null) return;
-        
-        DeliverTextBox.Text = $"{selectedSupply.DayLimit} dias";
-        CnpjTextBox.Text = selectedSupply.Cnpj;
     }
 }

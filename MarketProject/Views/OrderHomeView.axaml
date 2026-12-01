@@ -3,55 +3,69 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1581" d:DesignHeight="1026"
-             x:Class="MarketProject.Views.OrderHomeView"
-             xmlns:vm="clr-namespace:MarketProject.ViewModels"
-             xmlns:controls="clr-namespace:MarketProject.Controls"
-             xmlns:view="clr-namespace:MarketProject.Views"
+             x:Class="Rango.App.Views.OrderHomeView"
+             xmlns:vm="clr-namespace:Rango.App.ViewModels"
+             xmlns:controls="clr-namespace:Rango.App.Controls"
+             xmlns:view="clr-namespace:Rango.App.Views"
              x:DataType="vm:OrderHomeViewModel"
              FontFamily="{StaticResource FilsonPro}"
              Width="1581"
              Height="1026">
-    <UserControl.DataContext>
-        <vm:OrderHomeViewModel />
-    </UserControl.DataContext>
     <Panel>
-        <Grid Classes="OrderHomeStyles" RowDefinitions="Auto, Auto, Auto, Auto">
-            <Grid ColumnDefinitions="Auto, *">
-                <Panel Classes="SearchTextBox">
-                    <TextBox Watermark="Procure pelo ID do pedido ou N° da mesa..." Name="SearchTextBox"
-                             TextChanged="SearchTextBox_OnTextChanged" />
-                    <Image Source="{SvgImage /Assets/Icons/SVG/IconSearch.svg}" />
+        <Grid ColumnDefinitions="*, Auto">
+            <Grid Classes="OrderHomeStyles" RowDefinitions="Auto, Auto, *">
+                <Grid ColumnDefinitions="Auto, *">
+                    <Panel Classes="SearchTextBox">
+                        <TextBox Watermark="Procure pelo código (PD-...) ou N° da mesa..." Name="SearchTextBox"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        <Image Source="{SvgImage /Assets/Icons/SVG/IconSearch.svg}" />
+                    </Panel>
+
+                    <StackPanel Grid.Column="1" Classes="OrderHomeTop" Name="OrderHomeButtons">
+                        <Button Classes="AddOrder" Click="AddOrder_OnClick">
+                            <Svg />
+                        </Button>
+                        <Button Classes="DeleteOrder" Name="DeleteOrderButton" IsVisible="{Binding IsClosedFilter}"
+                                Click="DeleteOrderButton_OnClick">
+                            <Svg Width="36" Height="40"/>
+                        </Button>
+                        <Button Classes="ShowFood" Name="ShowFoodButton" Content="Ver Cardápio" Click="FoodMenuButton_OnClick"/>
+                    </StackPanel>
+                </Grid>
+                <Panel Grid.Row="1" Margin="0 40 0 0">
+                    <StackPanel Classes="OrderHomeTitles">
+                        <Button Content="Todos" Name="AllOrdersButton" Click="StatusTab_OnClick" />
+                        <Button Content="Novos" Name="NewOrdersButton" Click="StatusTab_OnClick" />
+                        <Button Content="Preparando" Name="PreparingOrdersButton" Click="StatusTab_OnClick" />
+                        <Button Content="Em atendimento" Name="InAttendanceOrdersButton" Click="StatusTab_OnClick" />
+                        <Button Content="Fechados" Name="ClosedOrdersButton" Click="StatusTab_OnClick" />
+                    </StackPanel>
+                    <Border Classes="OrderDivider" />
                 </Panel>
-                
-                <StackPanel Grid.Column="1" Classes="OrderHomeTop" Name="OrderHomeButtons">
-                    <Button Classes="AddOrder" Click="AddOrder_OnClick">
-                        <Svg />
-                    </Button>
-                    <Button Classes="DeleteOrder" Name="DeleteOrderButton" IsVisible="False" Click="DeleteOrderButton_OnClick">
-                        <Svg Width="36" Height="40"/>
-                    </Button>
-                    <Button Classes="ShowFood" Content="Ver Cardápio" Click="FoodMenuButton_OnClick"/>
-                </StackPanel>
+                <ScrollViewer Grid.Row="2" Margin="0 20 0 0" VerticalScrollBarVisibility="Hidden">
+                    <ItemsControl Name="OrderCardsPanel" ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="3" VerticalAlignment="Top" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OrderCardItem">
+                                <controls:OrderCards Order="{Binding}" Margin="12 20" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <controls:EmptyState Grid.Row="2" VerticalAlignment="Top" IsVisible="{Binding IsEmpty}"
+                                     IconPath="/Assets/Icons/SVG/IconMenu.svg"
+                                     Title="{Binding EmptyTitle}"
+                                     Description="{Binding EmptyDescription}" />
             </Grid>
-                <StackPanel Grid.Row="1" Margin="0 40">
-                    <Canvas>
-                        <StackPanel Classes="OrderHomeTitles">
-                            <Button Content="Todos" Name="AllOrdersButton" Click="AllOrders_OnClick" />
-                            <Button Content="Novos" Click="NewOrders_OnClick" />
-                            <Button Content="Preparando" Click="PreparingOrders_OnClick" />
-                            <Button Content="Fechados" Click="ClosedOrders_OnClick" />
-                        </StackPanel>
-                        <Border Classes="OrderDivider" Canvas.Top="38" />
-                    </Canvas>
-                </StackPanel>
-            <ScrollViewer MaxHeight="800" Grid.Row="2" VerticalScrollBarVisibility="Hidden">
-                <WrapPanel Classes="OrderCardsDisplay" Name="OrderCardsPanel"/>
-            </ScrollViewer>
+            <Panel Grid.Column="1" x:Name="FoodMenuViewPanel" Classes="FoodMenuViewDefault" ClipToBounds="True">
+                <view:FoodMenuView HorizontalAlignment="Right" x:Name="FoodMenuView"/>
+            </Panel>
         </Grid>
-        <Panel HorizontalAlignment="Right" x:Name="FoodMenuViewPanel" Classes="FoodMenuViewDefault">
-            <view:FoodMenuView HorizontalAlignment="Right" x:Name="FoodMenuView"/>
-        </Panel>
-        
+
         <controls:AnimatedPopup x:Name="AddPopup"
                                  PlacementMode="Absolute"
                                  HorizontalAlignment="Right"
@@ -70,7 +84,7 @@
                 </Border>
             </controls:AnimatedPopup.Child>
         </controls:AnimatedPopup>
-        
+
         <controls:AnimatedPopup x:Name="DeletePopup"
                                 PlacementMode="Absolute"
                                 HorizontalAlignment="Right"
@@ -90,5 +104,5 @@
             </controls:AnimatedPopup.Child>
         </controls:AnimatedPopup>
     </Panel>
-    
+
 </UserControl>

@@ -2,10 +2,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="clr-namespace:MarketProject.ViewModels"
-        xmlns:scr="clr-namespace:MarketProject.Views"
+        xmlns:vm="clr-namespace:Rango.App.ViewModels"
+        xmlns:scr="clr-namespace:Rango.App.Views"
         mc:Ignorable="d" d:DesignWidth="1920" d:DesignHeight="1080"
-        x:Class="MarketProject.Views.HomeView"
+        x:Class="Rango.App.Views.HomeView"
         Title="Tela Inicial - ranGO!"
         Icon="/Assets/rango_icon.ico"
         WindowState="Maximized"
@@ -93,7 +93,7 @@
                     </StackPanel>
                 </StackPanel>
                 <!-- Dashboard Screen -->
-                <scr:DashboardView HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                <scr:DashboardView x:Name="DashboardScreen" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                 <!-- Storage Screen -->
                 <Carousel Name="TabStorage">
                     <Carousel.PageTransition>

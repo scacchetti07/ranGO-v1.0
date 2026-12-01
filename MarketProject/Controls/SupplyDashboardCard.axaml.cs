@@ -1,103 +1,100 @@
-using System;
-using System.Collections.Generic;
+﻿using System;
 using System.Diagnostics;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Platform;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.Views;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
-using MsBox.Avalonia.Enums;
+using Microsoft.Extensions.DependencyInjection;
+using Rango.App.Helpers;
+using Rango.App.ViewModels;
+using Rango.App.Views;
+using Rango.Business.Models;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
+/// <summary>Card do Dashboard com o fornecedor que está com entrega em andamento.</summary>
 public partial class SupplyDashboardCard : UserControl
 {
-    public static readonly StyledProperty<Supply> CurrentSupplyProperty =
-        AvaloniaProperty.Register<SupplyDashboardCard, Supply>(nameof(CurrentSupply));
-    public Supply CurrentSupply
+    public static readonly StyledProperty<Suppliers?> CurrentSupplyProperty =
+        AvaloniaProperty.Register<SupplyDashboardCard, Suppliers?>(nameof(CurrentSupply));
+
+    public Suppliers? CurrentSupply
     {
         get => GetValue(CurrentSupplyProperty);
         set => SetValue(CurrentSupplyProperty, value);
     }
 
-
     public SupplyDashboardCard()
     {
         InitializeComponent();
-        CurrentSupplyProperty.Changed.AddClassHandler<SupplyDashboardCard>((_, _) => UpdateDashboardCard());
-        
-        if (CurrentSupply is not null) return;
-        
-        MoreInfoAboutSupplyButton.IsVisible = false;
-        WhatsappButton.IsVisible = false;
-        IsSupplyDefinied.IsVisible = true;
+        CurrentSupplyProperty.Changed.AddClassHandler<SupplyDashboardCard>((card, _) => card.UpdateDashboardCard());
+        UpdateDashboardCard();
     }
 
     private void UpdateDashboardCard()
     {
-        if (CurrentSupply is null)
+        var supply = CurrentSupply;
+        var hasSupply = supply is not null;
+
+        MoreInfoAboutSupplyButton.IsVisible = hasSupply;
+        WhatsappButton.IsVisible = hasSupply && TextFormat.OnlyDigits(supply!.PhoneNumber).Length == 11;
+        IsSupplyDefinied.IsVisible = !hasSupply;
+
+        if (!hasSupply)
         {
-            DashboardCardTitle.Text = $"CHEGADA DO FORNECEDOR";
-            DashboardCardMainContent.Text = $"0 DIAS";
-            
-            MoreInfoAboutSupplyButton.IsVisible = false;
-            WhatsappButton.IsVisible = false;
-            IsSupplyDefinied.IsVisible = true;
+            DashboardCardTitle.Text = "CHEGADA DO FORNECEDOR";
+            DashboardCardMainContent.Text = "0 DIAS";
             return;
         }
-        
-        var name = new string(CurrentSupply.Name.ToUpper().Take(10).ToArray());
+
+        var name = new string((supply!.DisplayName ?? string.Empty).ToUpper().Take(10).ToArray());
         DashboardCardTitle.Text = $"CHEGADA DO {name}";
-        DashboardCardMainContent.Text = $"{CurrentSupply.DayLimit} DIAS";
-        
-        MoreInfoAboutSupplyButton.IsVisible = true;
-        WhatsappButton.IsVisible = true;
-        IsSupplyDefinied.IsVisible = false;
-    }
-    
-    private void WhatsappButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        var phone = CurrentSupply.Phone.Replace("-", "").Replace("(", "").Replace(")", "").Replace("_", "").Trim();
-        ProcessStartInfo psi = new ProcessStartInfo
-        {
-            FileName = $"https://api.whatsapp.com/send?phone=55{phone.Replace(" ", "")}&text=Olá {CurrentSupply.Name.ToLower()}, gostaria de saber como está o trajeto do meu pedido!",
-            UseShellExecute = true
-        };
-        Process.Start(psi);
+        DashboardCardMainContent.Text = $"{supply.Deadline} DIAS";
     }
 
-    private async void MoreInfoAboutSupplyButton_OnClick(object sender, RoutedEventArgs e)
+    private void WhatsappButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        SupplyAddView editSupply = new(CurrentSupply)
+        if (CurrentSupply is null) return;
+
+        var phone = TextFormat.OnlyDigits(CurrentSupply.PhoneNumber);
+        var message = Uri.EscapeDataString(
+            $"Olá {CurrentSupply.DisplayName}, gostaria de saber como está o trajeto do meu pedido!");
+        Process.Start(new ProcessStartInfo
         {
-            Title = "Cadastro de Fornecedores",
-            WindowStartupLocation= WindowStartupLocation.CenterScreen,
-            ExtendClientAreaChromeHints= ExtendClientAreaChromeHints.NoChrome,
+            FileName = $"https://api.whatsapp.com/send?phone=55{phone}&text={message}",
+            UseShellExecute = true
+        });
+    }
+
+    /// <summary>Abre o cadastro do fornecedor somente para visualização.</summary>
+    private async void MoreInfoAboutSupplyButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (CurrentSupply is null) return;
+
+        var viewModel = ((ServiceProvider)this.FindResource(typeof(ServiceProvider))!)
+            .GetRequiredService<SupplyAddViewModel>();
+        var view = new SupplyAddView(viewModel, CurrentSupply)
+        {
+            Title = "Fornecedor em entrega",
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome,
             ExtendClientAreaToDecorationsHint = true,
             CanResize = false,
             ShowInTaskbar = false,
             SizeToContent = SizeToContent.WidthAndHeight
         };
-        editSupply.SupplyAddTitle.Text = "MODO VISUALIZAÇÃO";
-        editSupply.SupplyAddTitle.Foreground = Brush.Parse("#D87249");
-        
-        editSupply.AddButton.IsEnabled = false;
-        editSupply.ClearButton.IsEnabled = false;
+        view.SupplyAddTitle.Text = "MODO VISUALIZAÇÃO";
+        view.SupplyAddTitle.Foreground = Brush.Parse("#D87249");
+        foreach (var control in new Control[]
+                 {
+                     view.AddButton, view.ClearButton, view.NameTextBox, view.CepMaskedTextBox, view.DateLimitTextBox,
+                     view.EmailTextBox, view.ProductsAutoCompleteBox, view.AddressTextBox, view.NumberTextBox,
+                     view.PhoneMaskedTextBox, view.PhoneType, view.TagContentStackPanel
+                 })
+            control.IsEnabled = false;
 
-        editSupply.NameTextBox.IsEnabled = false;
-        editSupply.CepMaskedTextBox.IsEnabled = false;
-        editSupply.DateLimitTextBox.IsEnabled = false;
-        editSupply.EmailTextBox.IsEnabled = false;
-        editSupply.ProductsAutoCompleteBox.IsEnabled = false;
-        editSupply.AddressTextBox.IsEnabled = false;
-        editSupply.TagContentStackPanel.IsEnabled = false;
-        await editSupply.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!);
+        await view.ShowDialog((Window)TopLevel.GetTopLevel(this)!);
     }
 }

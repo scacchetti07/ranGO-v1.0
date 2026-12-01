@@ -2,83 +2,98 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="using:MarketProject.ViewModels"
-        xmlns:vw="using:MarketProject.Views"
+        xmlns:vm="using:Rango.App.ViewModels"
+        xmlns:vw="using:Rango.App.Views"
+        xmlns:dto="using:Rango.Business.DTOs.Suppliers"
         mc:Ignorable="d" d:DesignWidth="1142" d:DesignHeight="800"
-        x:Class="MarketProject.Views.ProductAddView"
+        x:Class="Rango.App.Views.ProductAddView"
         x:DataType="vm:ProductAddViewModel"
         FontFamily="{StaticResource FilsonPro}"
         Width="1142"
         Height="800">
 
-    <Window.DataContext>
-        <vm:ProductAddViewModel />
-    </Window.DataContext>
+    <!-- Duas colunas de 443px (largura padrão dos campos em ProductRegisterStyle) com 95px de espaço entre elas -->
+    <Grid ColumnDefinitions="443, 95, 443" RowDefinitions="Auto, Auto" Margin="50 0 50 30"
+          HorizontalAlignment="Center">
 
-    <Grid ColumnDefinitions="Auto,Auto" Margin="50 0">
-        <Button Grid.Column="1" Classes="ReturnButton" Click="ReturnButton">
+        <!-- Cabeçalho -->
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding FormTitle}" FontSize="30" FontWeight="Bold"
+                   Classes="RegisterTitle" VerticalAlignment="Center" />
+        <Button Grid.Row="0" Grid.Column="2" Classes="ReturnButton" Click="ReturnButton">
             <StackPanel Classes="ReturnButtonStackPanel">
                 <Image Source="{SvgImage /Assets/Icons/SVG/IconReturn.svg}" />
                 <Label Content="Retornar" />
             </StackPanel>
         </Button>
-        <StackPanel Classes="ProductRegisterStyle">
-            <TextBlock Text="Cadastro de Produtos no estoque" FontSize="30" FontWeight="Bold" Classes="RegisterTitle" />
+
+        <!-- Coluna esquerda: identificação do produto -->
+        <StackPanel Grid.Row="1" Grid.Column="0" Classes="ProductRegisterStyle">
             <StackPanel>
-                <Label Content="Código GTIN: *" />
-                <TextBox Name="GtinTextBox" MaxLength="14" />
-            </StackPanel>
-            <StackPanel>
-                <Label Content="Nome do Produto: *" />
-                <TextBox Name="NameTextBox" MaxLength="40" />
-            </StackPanel>
-            <StackPanel Name="SupplyContent">
-                <Label Content="Fornecedor: *" />
-                <AutoCompleteBox x:Name="SupplyAutoCompleteBox" FilterMode="Contains"
-                                 Watermark="Selecione um fornecedor"
-                                 Text="{Binding SupplyName, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="Código GTIN: *" Target="GtinTextBox" />
+                <TextBox x:Name="GtinTextBox" Text="{Binding Gtin}" MaxLength="14"
+                         Watermark="Somente números" IsEnabled="{Binding !IsEditMode}" />
             </StackPanel>
             <StackPanel>
-                <Label Content="Descrição:" />
-                <TextBox Name="DescriptionTextBox" Height="60" VerticalContentAlignment="Top" MaxLength="150"
-                         TextWrapping="Wrap" />
+                <Label Content="Nome do Produto: *" Target="NameTextBox" />
+                <TextBox x:Name="NameTextBox" Text="{Binding ProductName}" MaxLength="40" />
             </StackPanel>
-           <StackPanel Orientation="Horizontal">
+            <StackPanel Name="SupplyContent" IsVisible="{Binding !IsEditMode}">
+                <Label Content="Fornecedor: *" Target="SupplyAutoCompleteBox" />
+                <AutoCompleteBox x:Name="SupplyAutoCompleteBox"
+                                 ItemsSource="{Binding Suppliers}"
+                                 SelectedItem="{Binding SelectedSupplier}"
+                                 ValueMemberBinding="{Binding DisplayName, DataType=dto:SupplierListDto}"
+                                 FilterMode="Contains"
+                                 Watermark="Selecione um fornecedor">
+                    <AutoCompleteBox.ItemTemplate>
+                        <DataTemplate x:DataType="dto:SupplierListDto">
+                            <TextBlock Text="{Binding DisplayName}" />
+                        </DataTemplate>
+                    </AutoCompleteBox.ItemTemplate>
+                </AutoCompleteBox>
+            </StackPanel>
+            <StackPanel>
+                <Label Content="Descrição:" Target="DescriptionTextBox" />
+                <TextBox x:Name="DescriptionTextBox" Text="{Binding Description}" Height="60"
+                         VerticalContentAlignment="Top" MaxLength="150" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
                 <StackPanel>
-                    <Label Content="Preço Unitário: *" />
-                    <MaskedTextBox Name="PriceTextBox" Width="190" MaxLength="7" Watermark="R$ 00,00" Mask="##0.00"
-                                   OpacityMask="#d3d3d3">
-                    </MaskedTextBox>
+                    <Label Content="Preço Unitário: *" Target="PriceTextBox" />
+                    <TextBox x:Name="PriceTextBox" Width="190" MaxLength="12" Watermark="R$ 0,00"
+                             Text="{Binding PriceText}" />
                 </StackPanel>
                 <StackPanel Margin="60 0 0 0">
-                    <Label Content="Unid. de Medida: *" />
-                    <ComboBox Name="UnitComboBox" SelectedIndex="0">
-                        <ComboBoxItem Content="Unidade" />
-                        <ComboBoxItem Content="Kilogramas" />
-                        <ComboBoxItem Content="Gramas" />
-                        <ComboBoxItem Content="Litros" />
-                        <ComboBoxItem Content="Mililitros" />
-                    </ComboBox>
+                    <Label Content="Unid. de Medida: *" Target="MeasureComboBox" />
+                    <ComboBox x:Name="MeasureComboBox"
+                              ItemsSource="{Binding Measures}"
+                              DisplayMemberBinding="{Binding Label}"
+                              SelectedValueBinding="{Binding Value}"
+                              SelectedValue="{Binding Measure}"
+                              PlaceholderText="Selecione" />
                 </StackPanel>
             </StackPanel>
         </StackPanel>
 
-        <StackPanel Grid.Column="1" Classes="ProductRegisterStyle" Margin="95 100 0 0">
+        <!-- Coluna direita: validade, estoque e ações -->
+        <StackPanel Grid.Row="1" Grid.Column="2" Classes="ProductRegisterStyle">
             <StackPanel>
-                <Label Content="Validade do Produto: *" />
-                <DatePicker Name="ValidityDatePicker" SelectedDateChanged="ValidityDatePicker_OnSelectedDateChanged"/>
+                <Label Content="Validade do Produto: *" Target="ValidityDatePicker" />
+                <DatePicker x:Name="ValidityDatePicker" SelectedDate="{Binding Validity}" />
             </StackPanel>
             <StackPanel>
-                <Label Content="Quantidade Atual: " />
-                <TextBox Name="QuantityTextBox" MaxLength="5"/>
+                <Label Content="Quantidade Atual:" Target="QuantityTextBox" />
+                <TextBox x:Name="QuantityTextBox" Text="{Binding Quantity}" MaxLength="5" />
             </StackPanel>
             <StackPanel Margin="0 0 0 26">
                 <Label Content="Limites do Estoque: *" />
-                <vw:RegisterMinMaxView Width="441" Height="181" Name="MinMaxView" />
+                <vw:RegisterMinMaxView Width="441" Height="181" Name="MinMaxView" HorizontalAlignment="Left"
+                                       DataContext="{Binding Limits}" />
             </StackPanel>
-            
-            <StackPanel Classes="ProductRegisterButtons" Margin="0 20 0 0" VerticalAlignment="Bottom">
-                <Button Name="AddButton" Content="Adicionar" Background="#3374B9" Click="AddProductButton" />
+
+            <StackPanel Classes="ProductRegisterButtons">
+                <Button Name="AddButton" Content="{Binding SubmitButtonText}" Background="#3374B9"
+                        Command="{Binding HandleNewProductCommand}" />
                 <Button Content="Limpar" Background="#D87249" Click="CleanTextBoxButton" />
             </StackPanel>
         </StackPanel>

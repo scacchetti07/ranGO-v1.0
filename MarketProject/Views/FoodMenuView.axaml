@@ -3,24 +3,22 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="450" d:DesignHeight="1026"
-             x:Class="MarketProject.Views.FoodMenuView"
-             xmlns:vm="using:MarketProject.ViewModels"
-             xmlns:src="using:MarketProject.Controls"
+             x:Class="Rango.App.Views.FoodMenuView"
+             xmlns:vm="using:Rango.App.ViewModels"
+             xmlns:src="using:Rango.App.Controls"
+             xmlns:models="using:Rango.Business.Models"
              FontFamily="{StaticResource FilsonPro}"
              BorderBrush="#E8EEF7"
              Background="#0B0E18"
-             x:DataType="vm:OrderHomeViewModel"
+             x:DataType="vm:FoodMenuViewModel"
              BorderThickness="2 0 0 0"
              Width="450"
              Height="1026">
-    <UserControl.DataContext>
-        <vm:OrderHomeViewModel />
-    </UserControl.DataContext>
     <Grid RowDefinitions="Auto, Auto, Auto">
         <StackPanel Classes="FoodMenuTopStyles">
             <Panel Classes="SearchTextBox" VerticalAlignment="Center" Margin="-10">
-                <TextBox Watermark="Procure pelo Nome do prato..." Width="290" Name="SearchTextBox"
-                         TextChanged="SearchTextBox_OnTextChanged" />
+                <TextBox Watermark="Procure pelo nome ou código (MN-...)" Width="290" Name="SearchTextBox"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                 <Image Source="{SvgImage /Assets/Icons/SVG/IconSearch.svg}" />
             </Panel>
             <Button Name="ExitButton" Classes="ExitButton">
@@ -30,24 +28,33 @@
                 </StackPanel>
             </Button>
         </StackPanel>
-        <ComboBox Grid.Row="1" Name="TopicsComboBox" SelectedIndex="0" Classes="ChangeTable FoodMenuComboBoxStyle"
-                  SelectionChanged="TopicsComboBox_OnSelectionChanged">
-            <ComboBoxItem Content="Todos" />
-            <ComboBoxItem Content="Entrada" />
-            <ComboBoxItem Content="Principal" />
-            <ComboBoxItem Content="Kids" />
-            <ComboBoxItem Content="Vegano" />
-            <ComboBoxItem Content="Salada" />
-            <ComboBoxItem Content="Massa" />
-            <ComboBoxItem Content="Peixes" />
-            <ComboBoxItem Content="Carnes" />
-            <ComboBoxItem Content="Hambúrgueres" />
-            <ComboBoxItem Content="Sobremesas" />
-            <ComboBoxItem Content="Bebidas" />
-        </ComboBox>
+        <ComboBox Grid.Row="1" Name="TopicsComboBox" Classes="ChangeTable FoodMenuComboBoxStyle"
+                  ItemsSource="{Binding CategoryFilters}"
+                  SelectedIndex="{Binding SelectedCategoryIndex}" />
         <ScrollViewer Grid.Row="2" Classes="FoodMenuCardsStyles">
-            <StackPanel Name="FoodMenuCardsPanel" Classes="FoodStackPanel" />
+            <ItemsControl Name="FoodMenuCardsPanel" ItemsSource="{Binding Items}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Classes="FoodStackPanel" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:Dishes">
+                        <src:FoodCard Dish="{Binding}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </ScrollViewer>
+        <src:EmptyState Grid.Row="2" VerticalAlignment="Top" Foreground="#DBDBDA"
+                        IsVisible="{Binding IsEmpty}"
+                        IconPath="/Assets/Icons/SVG/IconMenu.svg"
+                        Title="Nenhum prato no cardápio"
+                        Description="{Binding EmptyDescription}" />
+        <src:EmptyState Grid.Row="2" VerticalAlignment="Top" Foreground="#DBDBDA"
+                        IsVisible="{Binding HasNoResults}"
+                        IconPath="/Assets/Icons/SVG/IconSearch.svg"
+                        Title="Nenhum prato encontrado"
+                        Description="Nenhum prato corresponde ao filtro ou à busca." />
         <Canvas Grid.Row="2">
             <Button Content="Adicionar Novo Prato" Classes="AddFoodButton" Click="AddFoodButton_OnClick" />
         </Canvas>

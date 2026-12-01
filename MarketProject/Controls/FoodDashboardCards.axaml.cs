@@ -1,79 +1,60 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.Views;
+using Rango.App.Services;
+using Rango.Business.Models;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
+/// <summary>Card de prato recém-adicionado no Dashboard. O clique sobe como evento para abrir a visualização.</summary>
 public partial class FoodDashboardCards : UserControl
 {
-    public static readonly StyledProperty<Foods> CurrentFoodProperty =
-        AvaloniaProperty.Register<FoodDashboardCards, Foods>(nameof(CurrentFood));
-    public Foods CurrentFood
+    public static readonly StyledProperty<Dishes?> CurrentFoodProperty =
+        AvaloniaProperty.Register<FoodDashboardCards, Dishes?>(nameof(CurrentFood));
+
+    public static readonly RoutedEvent<DishRequestEventArgs> ViewRequestedEvent =
+        RoutedEvent.Register<FoodDashboardCards, DishRequestEventArgs>(nameof(ViewRequested), RoutingStrategies.Bubble);
+
+    public Dishes? CurrentFood
     {
         get => GetValue(CurrentFoodProperty);
         set => SetValue(CurrentFoodProperty, value);
     }
+
+    public event System.EventHandler<DishRequestEventArgs> ViewRequested
+    {
+        add => AddHandler(ViewRequestedEvent, value);
+        remove => RemoveHandler(ViewRequestedEvent, value);
+    }
+
     public FoodDashboardCards()
     {
         InitializeComponent();
-        CurrentFoodProperty.Changed.AddClassHandler<FoodDashboardCards>((_, _) => UpdateFoodCard());
+        CurrentFoodProperty.Changed.AddClassHandler<FoodDashboardCards>((card, _) => card.UpdateFoodCard());
     }
 
-    private void UpdateFoodCard()
+    private async void UpdateFoodCard()
     {
-        FoodNameTextBlock.Text = CurrentFood.FoodName;
-        List<string> nameOfIngredients = Database.ProductsList.Count != 0 ?
-            CurrentFood.ListOfIngredients.Select(id => StorageController.FindProduct(id).Name).ToList() : null;
-        IngredientsListTextBlock.Text = nameOfIngredients is not null ? string.Join(", ", nameOfIngredients) : "Ingredientes não encontrados.";
-        try
-        {
-            var newImageBrush = CurrentFood.FoodPhotoPath is null
-                ? new ImageBrush(
-                    new Bitmap(AssetLoader.Open(new Uri("avares://MarketProject/Assets/DefaultFoodBackground.jpg"))))
-                : new ImageBrush(new Bitmap(CurrentFood.FoodPhotoPath));
-            
-            newImageBrush.Stretch = Stretch.UniformToFill;
-            FoodImageBorder.Background = newImageBrush;
-        }
-        catch (FileNotFoundException)
-        {
-            FoodImageBorder.Background =  new ImageBrush(
-                new Bitmap(AssetLoader.Open(new Uri("avares://MarketProject/Assets/DefaultFoodDashboard_bg.jpg"))))
-            {
-                Stretch = Stretch.UniformToFill
-            };
-        }
-        
+        var dish = CurrentFood;
+        if (dish is null) return;
+
+        FoodNameTextBlock.Text = dish.Name;
+        var ingredients = (dish.Ingredients ?? [])
+            .Where(i => i.Product is { IsDeleted: false })
+            .Select(i => i.Product!.Name)
+            .ToList();
+        IngredientsListTextBlock.Text = ingredients.Count > 0 ? string.Join(", ", ingredients) : "Sem ingredientes cadastrados.";
+
+        var bitmap = await DishPhotoLoader.LoadAsync(dish.PhotoUrl, 400, dashboard: true);
+        if (!ReferenceEquals(dish, CurrentFood)) return;
+        FoodImageBorder.Background = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
     }
 
-    private void FoodCardEditButton_OnClick(object sender, RoutedEventArgs e)
+    private void FoodCardEditButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        ManageFoodView manageFoodView = new(CurrentFood.Id)
-        {
-            Title = "Editar Prato - ranGO!"
-        };
-        manageFoodView.TitleFoodManage.Text = "MODO VISUALIZAÇÃO";
-        manageFoodView.TitleFoodManage.Foreground = Brush.Parse("#D87249");
-        
-        manageFoodView.CategoryComboBox.IsEnabled = false;
-        manageFoodView.NameTextBox.IsEnabled = false;
-        manageFoodView.PriceTextBox.IsEnabled = false;
-        manageFoodView.DescriptionTextBox.IsEnabled = false;
-        manageFoodView.TagContentStackPanel.IsEnabled = false;
-        manageFoodView.ProductsAutoCompleteBox.IsEnabled = false;
-        manageFoodView.AddButton.IsEnabled = false;
-        manageFoodView.ClearButton.IsEnabled = false;
-        manageFoodView.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!);
+        if (CurrentFood is not null)
+            RaiseEvent(new DishRequestEventArgs(ViewRequestedEvent, CurrentFood));
     }
 }

@@ -2,25 +2,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:ctlr="clr-namespace:MarketProject.Controls"
-             xmlns:vm="clr-namespace:MarketProject.ViewModels"
+             xmlns:ctlr="clr-namespace:Rango.App.Controls"
+             xmlns:vm="clr-namespace:Rango.App.ViewModels"
+             xmlns:models="using:Rango.Business.Models"
              mc:Ignorable="d" d:DesignWidth="1581" d:DesignHeight="1026"
-             x:Class="MarketProject.Views.DashboardView"
+             x:Class="Rango.App.Views.DashboardView"
              x:DataType="vm:DashboardViewModel"
              FontFamily="{StaticResource FilsonPro}"
              Width="1581"
              Height="1026"
              HorizontalAlignment="Stretch"
              VerticalAlignment="Stretch">
-    <UserControl.DataContext>
-        <vm:DashboardViewModel />
-    </UserControl.DataContext>
     <Grid>
         <StackPanel Margin="15">
             <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="20" Orientation="Horizontal">
-                <ctlr:StorageDashboardCard />
+                <ctlr:StorageDashboardCard ProductCount="{Binding ProductCount}"
+                                           StockPercentage="{Binding StockPercentage}" />
                 <ctlr:SupplyDashboardCard x:Name="CardSupplyDashboard" CurrentSupply="{Binding CurrentSupply}" />
-                <ctlr:OrderDashboardCard />
+                <ctlr:OrderDashboardCard OpenOrders="{Binding OpenOrders}"
+                                         OpenPercentage="{Binding OpenOrdersPercentage}" />
                 <ctlr:RecentlyBackupDashboardCard />
                 
             </StackPanel>
@@ -29,7 +29,23 @@
             <Grid ColumnDefinitions="Auto, *">
                 <TextBlock Text="PRATOS RECÉM ADICIONADOS" FontSize="18" Margin="21 0"/>
                 
-                <StackPanel Grid.Column="0" HorizontalAlignment="Left" Margin="107 0 0 0" Orientation="Horizontal" Spacing="150" Name="FoodCardsStackPanel"/>
+                <ItemsControl Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="107 0 0 0"
+                              Name="FoodCardsStackPanel" ItemsSource="{Binding MostRecentlyFood}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="150" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:Dishes">
+                            <ctlr:FoodDashboardCards CurrentFood="{Binding}" Cursor="Hand"
+                                                     ToolTip.Tip="Clique para ver os detalhes do prato" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding HasNoRecentFood}"
+                           Text="Nenhum prato cadastrado ainda. Os pratos adicionados ao cardápio aparecem aqui."
+                           FontSize="18" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
         </Border>
     </Grid>

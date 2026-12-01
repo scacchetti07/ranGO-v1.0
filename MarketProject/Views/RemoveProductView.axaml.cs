@@ -1,128 +1,78 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection.Metadata.Ecma335;
+﻿using System;
 using System.Text.RegularExpressions;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using MarketProject.Extensions;
-using MarketProject.Models;
-using MongoDB.Driver;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
-using StorageCtrl = MarketProject.Controllers.StorageController;
+using Rango.App.Extensions;
+using Rango.App.Helpers;
+using Rango.App.ViewModels;
+using Rango.Business.Models;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
+/// <summary>Quitar produto: dá baixa de uma quantidade no total em estoque.</summary>
 public partial class RemoveProductView : Window
 {
-    public delegate void ProductDeletedDelegate(Product? product);
-    public event ProductDeletedDelegate? ProductDeleted;
+    public event Action<Products>? ProductWrittenOff;
+
+    private RemoveProductViewModel ViewModel => (DataContext as RemoveProductViewModel)!;
+
+    /// <summary>Necessário para o designer do Avalonia.</summary>
     public RemoveProductView()
     {
         InitializeComponent();
-        RemoveTextBox.AddHandler(TextBox.TextInputEvent, PreviewTextChanged, RoutingStrategies.Tunnel);
-        GtinIdTextBox.AddHandler(TextBox.TextInputEvent, PreviewTextChanged, RoutingStrategies.Tunnel);
-
-        ProductNameTextBox.ItemsSource = Database.ProductsList.Select(p => p.Name);
     }
 
-    private void PreviewTextChanged(object sender, TextInputEventArgs e)
+    public RemoveProductView(RemoveProductViewModel viewModel) : this()
     {
-        Regex regex = new(@"^[0-9]+$");
-        e.Handled = !regex.IsMatch(e.Text!);
-    }
-    
-    private async void RemoveProductButton(object sender, RoutedEventArgs e)
-    {
-        if (GtinIdTextBox.Text is null && RemoveTextBox.Text is null && ProductNameTextBox.Text is null) return;
+        DataContext = viewModel;
+        this.ResponsiveWindow();
 
-        try
+        GtinIdTextBox.AddHandler(TextInputEvent, PreviewDigits, RoutingStrategies.Tunnel);
+        RemoveTextBox.AddHandler(TextInputEvent, PreviewAmount, RoutingStrategies.Tunnel);
+
+        viewModel.ProductWrittenOff += OnProductWrittenOff;
+        viewModel.WriteOffFailed += OnWriteOffFailed;
+        Closed += (_, _) =>
         {
-            var product = StorageCtrl.FindProduct(long.Parse(GtinIdTextBox.Text!));
-            var remove = int.Parse(RemoveTextBox.Text!);
-            if (remove > product.Total) return;
+            viewModel.ProductWrittenOff -= OnProductWrittenOff;
+            viewModel.WriteOffFailed -= OnWriteOffFailed;
+        };
 
-            StorageCtrl.RemoveTotalProduct(product, remove);
-            ProductDeleted?.Invoke(product);
-            ClearTextBox();
-            
-        }
-        catch (Exception)
-        {
-            var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-            {
-                ContentHeader = "Produto não encontrado",
-                ContentMessage = $"O produto com código gtin \"{GtinIdTextBox}\" não foi encontrado.\nProcure outro ou digite novamente...",
-                ButtonDefinitions = ButtonEnum.Ok, 
-                Icon = MsBox.Avalonia.Enums.Icon.Error,
-                CanResize = false,
-                ShowInCenter = true,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                SystemDecorations = SystemDecorations.BorderOnly
-            });
-
-            await msgBox.ShowAsync().ConfigureAwait(false);
-        }
-        
+        Opened += async (_, _) => await viewModel.LoadProductsAsync();
     }
 
-    private void ReturnStorage(object sender, RoutedEventArgs e)
+    private void OnProductWrittenOff(Products product)
     {
-        List<string> textBoxes = GetTextBoxes();
-        if (textBoxes.TrueForAll(txt => string.IsNullOrEmpty(txt)))
+        ProductWrittenOff?.Invoke(product);
+        Close();
+    }
+
+    private async void OnWriteOffFailed(string message)
+        => await RangoWarn.Create("Não foi possível quitar o produto", message, MessageBoxFlags.ERROR).ShowAsync();
+
+    private void PreviewDigits(object? sender, TextInputEventArgs e)
+        => e.Handled = !Regex.IsMatch(e.Text!, @"^[0-9]+$");
+
+    /// <summary>Quantidade pode ser fracionada (ex.: 1,5 kg).</summary>
+    private void PreviewAmount(object? sender, TextInputEventArgs e)
+        => e.Handled = !Regex.IsMatch(e.Text!, @"^[0-9,]+$");
+
+    private void ReturnStorage(object? sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.HasUnsavedData)
         {
             Close();
             return;
         }
-        
+
         Dispatcher.UIThread.Post(async () =>
         {
-            var checkMsgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-            {
-                ContentHeader = "Dados ainda digitados.",
-                ContentMessage = "Ainda existem dados escritos nos campos \nRealmente deseja sair desta tela?",
-                ButtonDefinitions = ButtonEnum.YesNo, 
-                Icon = MsBox.Avalonia.Enums.Icon.Info,
-                CanResize = false,
-                ShowInCenter = true,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                SystemDecorations = SystemDecorations.BorderOnly
-            });
-            var result = await checkMsgBox.ShowAsync();
+            var result = await RangoWarn.CreateYesNo("Dados ainda digitados.",
+                "Ainda existem dados escritos nos campos \nRealmente deseja sair desta tela?").ShowAsync();
             if (result == ButtonResult.Yes) Close();
-            
-        }, DispatcherPriority.Background);     
-    }
-    private List<string> GetTextBoxes() 
-        => new() {
-            ProductNameTextBox.Text,
-            RemoveTextBox.Text,
-            GtinIdTextBox.Text,
-        };
-    
-    private void ProductNameTextBox_OnTextChanged(object sender, TextChangedEventArgs e)
-    {
-        var keyword = ProductNameTextBox.Text;
-        var prod = StorageCtrl.FindProductByNameAsync(keyword);
-        if (prod is null)
-        {
-            GtinIdTextBox.Text = "";
-            return;
-        }
-        GtinIdTextBox.Text = prod.Gtin.ToString();
-    }
-
-    private void ClearTextBox()
-    {
-        ProductNameTextBox.Text = "";
-        GtinIdTextBox.Text = "";
-        RemoveTextBox.Text = "";
+        }, DispatcherPriority.Background);
     }
 }

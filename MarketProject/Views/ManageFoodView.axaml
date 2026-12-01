@@ -2,96 +2,108 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="clr-namespace:MarketProject.ViewModels"
-        mc:Ignorable="d" d:DesignWidth="1142" d:DesignHeight="564"
-        x:Class="MarketProject.Views.ManageFoodView"
-        Title="ManageFoodView"
+        xmlns:vm="clr-namespace:Rango.App.ViewModels"
+        xmlns:models="using:Rango.Business.Models"
+        mc:Ignorable="d" d:DesignWidth="1142" d:DesignHeight="600"
+        x:Class="Rango.App.Views.ManageFoodView"
+        Title="Cadastro de Pratos - ranGO!"
         x:DataType="vm:ManageFoodViewModel"
         FontFamily="{StaticResource FilsonPro}"
         WindowStartupLocation = "CenterScreen"
-        ExtendClientAreaChromeHints= "NoChrome"
+        ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaToDecorationsHint = "True"
         CanResize = "False"
         ShowInTaskbar = "False"
         SizeToContent = "WidthAndHeight">
-    <Window.DataContext>
-        <vm:ManageFoodViewModel />
-    </Window.DataContext>
     <Grid ColumnDefinitions="Auto, Auto" RowDefinitions="Auto, Auto" Margin="50 27">
-        <TextBlock Name="TitleFoodManage" Text="Cadastro de Pratos" FontWeight="Bold" FontSize="30" />
+        <TextBlock Name="TitleFoodManage" Text="{Binding FormTitle}" FontWeight="Bold" FontSize="30" />
         <Button Name="ReturnButton" Grid.Column="1" Classes="ReturnButton" Margin="0" Padding="0" Click="ReturnButton_OnClick">
             <StackPanel Classes="ReturnButtonStackPanel">
                 <Image Source="{SvgImage /Assets/Icons/SVG/IconReturn.svg}" />
                 <Label Content="Retornar" />
             </StackPanel>
         </Button>
-        <StackPanel Grid.Row="1" Classes="ProductRegisterStyle">
+        <StackPanel Grid.Row="1" Classes="ProductRegisterStyle" IsEnabled="{Binding CanEdit}">
             <!-- Name TextBox -->
-            <Label Content="Nome do prato:" Margin="-2 15 0 0" />
-            <TextBox Width="443" Name="NameTextBox"/>
-            
+            <Label Content="Nome do prato: *" Margin="-2 15 0 0" Target="NameTextBox" />
+            <TextBox Width="443" Name="NameTextBox" MaxLength="255" Text="{Binding Name}" />
+
             <!-- Products AutoText -->
             <Label Content="Ingredientes Usados:" />
-            <AutoCompleteBox Width="443" Watermark="Selecione algum Produto" x:Name="ProductsAutoCompleteBox"
-                             HorizontalAlignment="Left" 
-                             KeyDown="ProductsAutoCompleteBox_OnKeyDown" 
+            <AutoCompleteBox Width="443" Watermark="Digite o produto e pressione Enter" x:Name="ProductsAutoCompleteBox"
+                             HorizontalAlignment="Left"
+                             ItemsSource="{Binding AvailableProductNames}"
+                             FilterMode="Contains"
+                             KeyDown="ProductsAutoCompleteBox_OnKeyDown"
                              Text="{Binding ProductName, UpdateSourceTrigger=PropertyChanged}" />
             <WrapPanel Name="TagContentStackPanel" MaxWidth="500" Orientation="Horizontal" HorizontalAlignment="Left" />
 
             <!-- Description TextBox -->
-            <Label Content="Descrição:" />
+            <Label Content="Descrição:" Target="DescriptionTextBox" />
             <TextBox Name="DescriptionTextBox" Height="60" VerticalContentAlignment="Top" MaxLength="150"
-                     TextWrapping="Wrap" />
-            
+                     TextWrapping="Wrap" Text="{Binding Description}" />
+
             <Grid ColumnDefinitions="Auto, Auto">
-                <!-- Data AutoText -->
                 <StackPanel>
-                    <Label Content="Preço Unitário:" />
-                    <MaskedTextBox Name="PriceTextBox" Width="190" MaxLength="7" Watermark="R$ 00,00" Mask="##0.00"
-                                   OpacityMask="#d3d3d3">
-                    </MaskedTextBox>
+                    <Label Content="Preço Unitário: *" Target="PriceTextBox" />
+                    <TextBox Name="PriceTextBox" Width="190" MaxLength="12" Watermark="R$ 0,00"
+                             Text="{Binding PriceText}" />
                 </StackPanel>
 
-                <!-- CEP AutoText -->
-                <StackPanel Grid.Column="1" Margin="69 0 0 0">
-                    <Label Content="Categoria:" />
-                    <ComboBox Name="CategoryComboBox" SelectedIndex="0">
-                        <ComboBoxItem Content="Entrada" />
-                        <ComboBoxItem Content="Principal" />
-                        <ComboBoxItem Content="Kids" />
-                        <ComboBoxItem Content="Vegano" />
-                        <ComboBoxItem Content="Salada" />
-                        <ComboBoxItem Content="Massa" />
-                        <ComboBoxItem Content="Peixes" />
-                        <ComboBoxItem Content="Carnes" />
-                        <ComboBoxItem Content="Hambúrgueres" />
-                        <ComboBoxItem Content="Sobremesas" />
-                        <ComboBoxItem Content="Bebidas" />
+                <StackPanel Grid.Column="1" Margin="62 0 0 0">
+                    <Label Content="Categoria: *" Target="CategoryComboBox" />
+                    <ComboBox Name="CategoryComboBox"
+                              ItemsSource="{Binding Categories}"
+                              SelectedItem="{Binding SelectedCategory}"
+                              PlaceholderText="Selecione">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:Categories">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
                     </ComboBox>
                 </StackPanel>
             </Grid>
+
+            <CheckBox Content="Disponível no cardápio (aparece para novos pedidos)" FontSize="16"
+                      IsChecked="{Binding IsAvailable}" Margin="0 -10 0 0" />
         </StackPanel>
 
         <StackPanel Grid.Column="1" Grid.Row="1" Classes="ProductRegisterStyle" Margin="134 0 0 0">
             <StackPanel>
-                <Label Content="Imagem do Produto: "/>
+                <Label Content="Imagem do Prato: " />
                 <StackPanel Height="350">
-                    <Border Classes="ImageProduct">
-                        <Button Name="ProductImage" Click="AddImageProduct_OnClick" Height="200" Margin="0 70">
-                            <Border Classes="ImageSelect" Height="200">
-                                <StackPanel>
-                                    <Label Name="ButtonTitle" Content="Arraste e solte ou escolha uma arquivo" Opacity="0.5"/>
-                                    <Label Name="ButtonContent" Content="Arquivos em .png e .jpg" Padding="0 -2 4 0"/>
-                                </StackPanel>
+                    <Border Classes="ImageProduct" Name="PhotoDropArea" DragDrop.AllowDrop="True">
+                        <Button Name="ProductImage" Click="AddImageProduct_OnClick" Height="200" Margin="0 70"
+                                IsEnabled="{Binding CanEdit}">
+                            <Border Classes="ImageSelect" Height="200" ClipToBounds="True">
+                                <Panel>
+                                    <Image Source="{Binding PhotoPreview}" Stretch="UniformToFill"
+                                           IsVisible="{Binding HasPhoto}" />
+                                    <StackPanel IsVisible="{Binding !HasPhoto}">
+                                        <Svg Path="/Assets/Icons/SVG/IconImageUpload.svg" Height="40" Opacity="0.6" />
+                                        <Label Name="ButtonTitle" Content="Arraste e solte ou escolha um arquivo" Opacity="0.5"/>
+                                        <Label Name="ButtonContent" Content="{Binding PhotoHint}" Padding="0 -2 4 0"/>
+                                    </StackPanel>
+                                </Panel>
                             </Border>
                         </Button>
                     </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" Margin="0 -55 0 0"
+                                IsVisible="{Binding HasPhoto}">
+                        <TextBlock Text="{Binding PhotoHint}" FontSize="13" Opacity="0.7" VerticalAlignment="Center"
+                                   MaxWidth="300" TextTrimming="CharacterEllipsis" />
+                        <Button Content="Remover foto" FontSize="13" Padding="10 4" Background="#D87249" Foreground="White"
+                                Command="{Binding RemovePhotoCommand}" IsEnabled="{Binding CanEdit}" />
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
             <!-- Buttons Add and clean -->
-            <StackPanel Orientation="Horizontal" Classes="ProductRegisterButtons" HorizontalAlignment="Left" VerticalAlignment="Bottom">
-                <Button Content="Adicionar" Name="AddButton" Background="#3374B9" Click="AddButton_OnClick"/>
-                <Button Content="Limpar" Name="ClearButton" Background="#D87249" Click="ClearTextBoxButton_OnClick"/>
+            <StackPanel Orientation="Horizontal" Classes="ProductRegisterButtons" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        IsVisible="{Binding !IsReadOnly}">
+                <Button Content="{Binding SubmitButtonText}" Name="AddButton" Background="#3374B9" Command="{Binding SaveCommand}"/>
+                <Button Content="Limpar" Name="ClearButton" Background="#D87249" Click="ClearTextBoxButton_OnClick"
+                        IsEnabled="{Binding CanEdit}"/>
             </StackPanel>
         </StackPanel>
     </Grid>

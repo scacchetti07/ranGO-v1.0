@@ -1,62 +1,70 @@
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Linq;
+﻿using System;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Data;
-using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using DynamicData;
-using MarketProject.Controllers;
-using MarketProject.Controls;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using Rango.App.Controls;
+using Rango.App.ViewModels;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class DashboardView : UserControl
 {
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
+
+    private readonly DispatcherTimer _pollTimer = new() { Interval = PollInterval };
+
+    private DashboardViewModel? ViewModel => DataContext as DashboardViewModel;
+
+    /// <summary>
+    /// Alterações feitas neste computador chegam pelo aviso de alterações do ViewModel. Para refletir também
+    /// o que outros computadores gravam no mesmo banco, o Dashboard é consultado de tempos em tempos,
+    /// apenas enquanto está visível.
+    /// </summary>
     public DashboardView()
     {
         InitializeComponent();
-        InitMethods();
-        Database.DatabaseRestored += () =>
+        AddHandler(FoodDashboardCards.ViewRequestedEvent, OnDishViewRequested);
+
+        _pollTimer.Tick += async (_, _) =>
         {
-            Dispatcher.UIThread.Post(InitMethods);
-            DeliverCurrentSupply(Database.SupplyList,null);
-            UpdateFoodCards(null,null);
+            if (IsEffectivelyVisible)
+                await RefreshAsync();
         };
-    }
 
-    private void InitMethods()
-    {
-        Database.SupplyList.CollectionChanged += DeliverCurrentSupply;
-
-        Database.FoodsMenuList.CollectionChanged += UpdateFoodCards;
-        
-        if (Database.FoodsMenuList.Count == 0) return;
-
-        foreach (var foods in Database.FoodsMenuList.TakeLast(3))
-            FoodCardsStackPanel.Children.Add(new FoodDashboardCards { CurrentFood = foods});
-    }
-
-    private void DeliverCurrentSupply(object sender,NotifyCollectionChangedEventArgs e)
-    {
-        Dispatcher.UIThread.Post(() =>
+        Loaded += async (_, _) =>
         {
-            var newList = sender as ObservableCollection<Supply>;
-            CardSupplyDashboard.CurrentSupply = newList!.FirstOrDefault(s => s.InDeliver);
-        }, DispatcherPriority.Background);
+            await RefreshAsync();
+            _pollTimer.Start();
+        };
+        Unloaded += (_, _) => _pollTimer.Stop();
     }
 
-    private void UpdateFoodCards(object sender,NotifyCollectionChangedEventArgs e)
+    /// <summary>
+    /// Resolve o ViewModel pelo tipo (o DataContext herdado do HomeView não é nulo) e recarrega os indicadores.
+    /// Também é chamado pela tela principal sempre que a aba Dashboard é aberta.
+    /// </summary>
+    public async Task RefreshAsync()
     {
-        Dispatcher.UIThread.Post(() =>
+        if (ViewModel is null)
         {
-            FoodCardsStackPanel.Children.Clear();
-            foreach (var foods in Database.FoodsMenuList)
-                FoodCardsStackPanel.Children.Add(new FoodDashboardCards { CurrentFood = foods});
-        });
+            if (this.FindResource(typeof(ServiceProvider)) is not ServiceProvider provider)
+                return;
+            DataContext = provider.GetRequiredService<DashboardViewModel>();
+        }
+        await ViewModel!.LoadAsync();
     }
+
+    /// <summary>Prato recente: abre o cadastro em modo visualização.</summary>
+    private async void OnDishViewRequested(object? sender, DishRequestEventArgs e)
+    {
+        var view = new ManageFoodView(GetService<ManageFoodViewModel>(), e.Dish, readOnly: true)
+        {
+            Title = "Prato - ranGO!"
+        };
+        await view.ShowDialog((Window)TopLevel.GetTopLevel(this)!);
+    }
+
+    private T GetService<T>() where T : notnull
+        => ((ServiceProvider)this.FindResource(typeof(ServiceProvider))!).GetRequiredService<T>();
 }

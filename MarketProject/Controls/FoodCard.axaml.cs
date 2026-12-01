@@ -1,144 +1,102 @@
-using System;
-using System.Globalization;
-using System.IO;
-using System.Linq;
+﻿using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
-using Avalonia.Threading;
-using DynamicData;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.Views;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
-using MsBox.Avalonia.Enums;
+using Rango.App.Helpers;
+using Rango.App.Services;
+using Rango.Business.Helpers;
+using Rango.Business.Models;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
+/// <summary>Card de prato do cardápio. Editar/Excluir sobem como eventos roteados para a tela tratar.</summary>
 public partial class FoodCard : UserControl
 {
-    public static readonly StyledProperty<string> FoodNameProperty =
-        AvaloniaProperty.Register<FoodCard, string>(nameof(FoodName));
+    public static readonly StyledProperty<Dishes?> DishProperty =
+        AvaloniaProperty.Register<FoodCard, Dishes?>(nameof(Dish));
 
-    public static readonly StyledProperty<string> FoodIngredientsProperty =
-        AvaloniaProperty.Register<FoodCard, string>(nameof(FoodIngredients));
+    public static readonly RoutedEvent<DishRequestEventArgs> EditRequestedEvent =
+        RoutedEvent.Register<FoodCard, DishRequestEventArgs>(nameof(EditRequested), RoutingStrategies.Bubble);
 
-    public static readonly StyledProperty<double> FoodPriceProperty =
-        AvaloniaProperty.Register<FoodCard, double>(nameof(FoodPrice));
+    public static readonly RoutedEvent<DishRequestEventArgs> DeleteRequestedEvent =
+        RoutedEvent.Register<FoodCard, DishRequestEventArgs>(nameof(DeleteRequested), RoutingStrategies.Bubble);
 
-    public static readonly StyledProperty<string> FoodPicturePathProperty =
-        AvaloniaProperty.Register<FoodCard, string>(nameof(FoodPicturePath));
-
-    public string FoodName
+    public Dishes? Dish
     {
-        get => GetValue(FoodNameProperty);
-        set => SetValue(FoodNameProperty, value);
+        get => GetValue(DishProperty);
+        set => SetValue(DishProperty, value);
     }
 
-    public string FoodIngredients
+    public event System.EventHandler<DishRequestEventArgs> EditRequested
     {
-        get => GetValue(FoodIngredientsProperty);
-        set => SetValue(FoodIngredientsProperty, value);
+        add => AddHandler(EditRequestedEvent, value);
+        remove => RemoveHandler(EditRequestedEvent, value);
     }
 
-    public double FoodPrice
+    public event System.EventHandler<DishRequestEventArgs> DeleteRequested
     {
-        get => GetValue(FoodPriceProperty);
-        set => SetValue(FoodPriceProperty, value);
-    }
-
-    public string FoodPicturePath
-    {
-        get => GetValue(FoodPicturePathProperty);
-        set => SetValue(FoodPicturePathProperty, value);
+        add => AddHandler(DeleteRequestedEvent, value);
+        remove => RemoveHandler(DeleteRequestedEvent, value);
     }
 
     public FoodCard()
     {
         InitializeComponent();
-        FoodNameProperty.Changed.AddClassHandler<FoodCard>((_, _) => UpdateFoodCard());
-        FoodIngredientsProperty.Changed.AddClassHandler<FoodCard>((_, _) => UpdateFoodCard());
-        FoodPriceProperty.Changed.AddClassHandler<FoodCard>((_, _) => UpdateFoodCard());
-        FoodPicturePathProperty.Changed.AddClassHandler<FoodCard>((_, _) => UpdateFoodCard());
+        DishProperty.Changed.AddClassHandler<FoodCard>((card, _) => card.UpdateFoodCard());
     }
 
-    private void UpdateFoodCard()
+    /// <summary>
+    /// Preenche o card. Prato indisponível continua no cardápio (pode ser editado), mas aparece esmaecido
+    /// e não entra em pedidos novos. A foto é carregada por último e descartada se o card já recebeu outro prato.
+    /// </summary>
+    private async void UpdateFoodCard()
     {
-        FoodNameLabel.Content = FoodName;
-        FoodIngredientsTextBlock.Text = FoodIngredients;
-        FoodPriceTextBlock.Text = FoodPrice.ToString("f2", new CultureInfo("pt-BR")).Insert(0, "R$ ");
+        var dish = Dish;
+        if (dish is null) return;
 
-        try
-        {
-            var newImageBrush = FoodPicturePath is null
-                ? new ImageBrush(
-                    new Bitmap(AssetLoader.Open(new Uri("avares://MarketProject/Assets/DefaultFoodBackground.jpg"))))
-                : new ImageBrush(new Bitmap(FoodPicturePath));
+        FoodNameLabel.Content = dish.Name;
+        FoodPriceTextBlock.Text = MoneyText.Format(dish.Price);
+        FoodCodeTextBlock.Text = DisplayCode.For(DisplayCode.Menu, dish.Id);
 
-            newImageBrush.Stretch = Stretch.UniformToFill;
-            FoodPictureImageBrush.Background = newImageBrush;
-        }
-        catch (FileNotFoundException)
+        var ingredients = (dish.Ingredients ?? [])
+            .Where(i => i.Product is { IsDeleted: false })
+            .Select(i => i.Product!.Name ?? string.Empty)
+            .ToList();
+        FoodIngredientsTextBlock.Text = ingredients.Count switch
         {
-            FoodPictureImageBrush.Background = new ImageBrush(
-                new Bitmap(AssetLoader.Open(new Uri("avares://MarketProject/Assets/DefaultFoodBackground.jpg"))))
-            {
-                Stretch = Stretch.UniformToFill
-            };
-        }
-    }
-
-    private async void EditFoodButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        var food = await FoodMenuController.FindFoodMenuByNameAsync(FoodName);
-        ManageFoodView manageFoodView = new ManageFoodView(food.Id)
-        {
-            Title = "Cadastro de Pratos",
+            0 => "Sem ingredientes",
+            1 => ingredients[0],
+            _ => $"{ingredients[0]} + {ingredients.Count - 1}"
         };
 
-        manageFoodView.ShowDialog(
-            (Window)Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent!);
-        var newFood = await manageFoodView.GetFood();
-        FoodMenuController.EditFoodMenu(newFood);
+        Opacity = dish.IsAvailable ? 1 : 0.55;
+        ToolTip.SetTip(this, dish.IsAvailable ? null : "Indisponível: não aparece para novos pedidos");
+
+        var bitmap = await DishPhotoLoader.LoadAsync(dish.PhotoUrl, 200);
+        if (!ReferenceEquals(dish, Dish)) return;
+        FoodPictureImageBrush.Background = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
     }
 
-    private async void DeleteFoodButton_OnClick(object sender, RoutedEventArgs e)
+    private void EditFoodButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        var selectedFood = await FoodMenuController.FindFoodMenuByNameAsync(FoodNameLabel.Content!.ToString())
-            .ConfigureAwait(false);
+        if (Dish is not null)
+            RaiseEvent(new DishRequestEventArgs(EditRequestedEvent, Dish));
+    }
 
-        Dispatcher.UIThread.Post(async () =>
-        {
-            var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-            {
-                ContentHeader = "Excluir prato do cardápio",
-                ContentMessage =
-                    $"Você realmente deseja excluir \"{selectedFood.FoodName}\" do cardápio em definitivo?",
-                ButtonDefinitions = ButtonEnum.YesNo,
-                Icon = Icon.Warning,
-                CanResize = false,
-                ShowInCenter = true,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                SystemDecorations = SystemDecorations.BorderOnly
-            });
-            var result = await msgBox.ShowAsync().ConfigureAwait(false);
-            if (result == ButtonResult.No) return;
+    private void DeleteFoodButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (Dish is not null)
+            RaiseEvent(new DishRequestEventArgs(DeleteRequestedEvent, Dish));
+    }
+}
 
-            var orders = Database.OrdersList.Where(o => o.FoodsOrder.Contains(selectedFood.Id));
-            foreach (var ord in orders)
-            {
-                ord!.FoodsOrder.Remove(selectedFood.Id);
-                OrderController.EditOrder(ord);  
-            }
-            FoodMenuController.DeleteFoodMenu(selectedFood);
-            File.Delete(selectedFood.FoodPhotoPath);
-            Database.FoodsMenuList.Remove(selectedFood);
-        });
+public class DishRequestEventArgs : RoutedEventArgs
+{
+    public Dishes Dish { get; }
+
+    public DishRequestEventArgs(RoutedEvent routedEvent, Dishes dish) : base(routedEvent)
+    {
+        Dish = dish;
     }
 }

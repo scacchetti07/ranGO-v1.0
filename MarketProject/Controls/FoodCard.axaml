@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="416" d:DesignHeight="120"
-             x:Class="MarketProject.Controls.FoodCard"
+             x:Class="Rango.App.Controls.FoodCard"
              Background="#E8EEF7"
              Foreground="Black"
              FontFamily="{StaticResource FilsonPro}"
@@ -26,6 +26,7 @@
             <StackPanel Opacity="0.5">
                 <TextBlock Text="Preço: "/>
                 <TextBlock FontWeight="Bold" x:Name="FoodPriceTextBlock"/>
+                <TextBlock x:Name="FoodCodeTextBlock" Margin="12 0 0 0"/>
             </StackPanel>
         </StackPanel>
         

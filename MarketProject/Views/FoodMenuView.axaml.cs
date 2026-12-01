@@ -1,145 +1,86 @@
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
+﻿using System;
 using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
-using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using MsBox.Avalonia.Enums;
+using Rango.App.Controls;
+using Rango.App.Helpers;
+using Rango.App.ViewModels;
+using Rango.Business.Models;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
+/// <summary>Painel lateral do cardápio (aberto por "Ver Cardápio" na tela de pedidos).</summary>
 public partial class FoodMenuView : UserControl
 {
-    private OrderHomeViewModel _vm => DataContext as OrderHomeViewModel;
+    /// <summary>Alteração no cardápio (título e mensagem do popup). Pedidos podem ter mudado (prato excluído).</summary>
+    public event Action<string, string>? MenuChanged;
 
-    private static readonly StyledProperty<ObservableCollection<Foods>> FoodsProperty =
-        AvaloniaProperty.Register<FoodMenuView, ObservableCollection<Foods>>(nameof(FoodMenuController));
-
-    public delegate void FoodAddedDelegate(Foods? food);
-
-    public event FoodAddedDelegate FoodAdded;
+    private FoodMenuViewModel? ViewModel => DataContext as FoodMenuViewModel;
 
     public FoodMenuView()
     {
         InitializeComponent();
-        UpdateFood();
-        FoodsProperty.Changed.AddClassHandler<FoodMenuView>((_, _) => UpdateFood());
-        InitMethods();
-        Database.DatabaseRestored += () =>
-        {
-            Dispatcher.UIThread.Post(InitMethods);
-            UpdateFood();
-        };    
+        AddHandler(FoodCard.EditRequestedEvent, OnEditRequested);
+        AddHandler(FoodCard.DeleteRequestedEvent, OnDeleteRequested);
     }
 
-    private void InitMethods()
+    /// <summary>Carrega (ou recarrega) o cardápio. Chamado ao abrir o painel.</summary>
+    public async Task LoadAsync()
     {
-        Database.FoodsMenuList.CollectionChanged += ((_, _) => { UpdateFood(); });
+        if (ViewModel is null)
+            DataContext = GetService<FoodMenuViewModel>();
+        await ViewModel!.LoadAsync();
     }
 
-    private async void UpdateFood()
+    private async void AddFoodButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            FoodMenuCardsPanel.Children.Clear();
-            var foodList = FoodMenuController.FindFoodMenu();
-            if (foodList is null) return;
-            foreach (Foods food in foodList)
-                FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
-        });
+        await OpenManageFoodAsync(null, name =>
+            MenuChanged?.Invoke("Novo Prato Adicionado!", $"O prato '{name}' foi adicionado ao cardápio!"));
     }
 
-    private async void UpdateFood(FoodTypesEnum? foodtype)
+    private async void OnEditRequested(object? sender, DishRequestEventArgs e)
     {
-        if (foodtype is null) return;
-
-        var searchFood = await FoodMenuController.FindFoodMenu((FoodTypesEnum)foodtype);
-        FoodMenuCardsPanel.Children.Clear();
-        Dispatcher.UIThread.Post(() =>
-        {
-            foreach (Foods food in searchFood)
-                FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
-        });
+        await OpenManageFoodAsync(e.Dish, name =>
+            MenuChanged?.Invoke("Prato Editado!", $"O prato '{name}' foi atualizado com sucesso!"));
     }
 
-    private void UpdateFood(IEnumerable<Foods> searchedList)
+    private async void OnDeleteRequested(object? sender, DishRequestEventArgs e)
     {
-        FoodMenuCardsPanel.Children.Clear();
-        Dispatcher.UIThread.Post(() =>
-        {
-            foreach (Foods food in searchedList)
-                FoodMenuCardsPanel.Children.Add(_vm.FoodToCard(food));
-        });
-    }
+        if (ViewModel is null) return;
 
-    private async void AddFoodButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        ManageFoodView manageFoodView = new ManageFoodView { Title = "Cadastro de Pratos" };
-        manageFoodView.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!.Parent!.Parent!.Parent);
-        var newFood = await manageFoodView.GetFood();
-        FoodMenuController.AddNewFoodMenu(newFood);
-        manageFoodView.FoodMenuAdded += (food) =>
-        {
-            if (food is null)
-                FoodAdded?.Invoke(null);
+        var confirm = await RangoWarn.CreateYesNo("Excluir prato do cardápio",
+            $"Você realmente deseja excluir \"{e.Dish.Name}\" do cardápio em definitivo?\n" +
+            "Ele também será retirado dos pedidos que o contêm.").ShowAsync();
+        if (confirm == ButtonResult.No) return;
 
-            FoodAdded?.Invoke(food);
-        };
-    }
-
-    private void SearchTextBox_OnTextChanged(object sender, TextChangedEventArgs e)
-    {
-        var keyword = SearchTextBox.Text;
-        if (keyword.Length < 1)
+        var response = await ViewModel.DeleteAsync(e.Dish);
+        if (!response.isValid)
         {
-            UpdateFood();
+            await RangoWarn.Create("Erro ao excluir prato", response.message, MessageBoxFlags.ERROR).ShowAsync();
             return;
         }
 
-        var searchedList = Database.FoodsMenuList.Where(f => f.FoodName.Contains(keyword));
-        UpdateFood(searchedList);
+        await ViewModel.LoadAsync();
+        MenuChanged?.Invoke("Prato Removido!", $"O prato '{e.Dish.Name}' foi removido do cardápio.");
     }
 
-    private void TopicsComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async Task OpenManageFoodAsync(Dishes? dish, Action<string> onSaved)
     {
-        if (FoodMenuCardsPanel is null) return;
-
-        if (TopicsComboBox.SelectedIndex == 0)
+        var view = new ManageFoodView(GetService<ManageFoodViewModel>(), dish)
         {
-            UpdateFood();
-            return;
-        }
-
-        GetFoodType(((TopicsComboBox.SelectedItem as ComboBoxItem)!).Content!.ToString(),
-            out FoodTypesEnum? foodType);
-        UpdateFood(foodType);
-    }
-
-    private void GetFoodType(string item, out FoodTypesEnum? foodType)
-    {
-        foodType = item switch
-        {
-            "Entrada" => FoodTypesEnum.Appetizer,
-            "Principal" => FoodTypesEnum.Main,
-            "Kids" => FoodTypesEnum.Kids,
-            "Vegano" => FoodTypesEnum.Vegan,
-            "Salada" => FoodTypesEnum.Salad,
-            "Massa" => FoodTypesEnum.Pasta,
-            "Peixes" => FoodTypesEnum.Fish,
-            "Sanduíche" => FoodTypesEnum.Sandwich,
-            "Carnes" => FoodTypesEnum.Meat,
-            "Hambúrgueres" => FoodTypesEnum.Meat,
-            "Sobremesas" => FoodTypesEnum.Desserts,
-            "Bebidas" => FoodTypesEnum.Drink,
-            _ => null
+            Title = dish is null ? "Cadastro de Pratos - ranGO!" : "Editar Prato - ranGO!"
         };
+        view.DishSaved += async name =>
+        {
+            await ViewModel!.LoadAsync();
+            onSaved(name);
+        };
+        await view.ShowDialog((Window)TopLevel.GetTopLevel(this)!);
     }
+
+    private T GetService<T>() where T : notnull
+        => ((Microsoft.Extensions.DependencyInjection.ServiceProvider)this.FindResource(
+            typeof(Microsoft.Extensions.DependencyInjection.ServiceProvider))!).GetRequiredService<T>();
 }

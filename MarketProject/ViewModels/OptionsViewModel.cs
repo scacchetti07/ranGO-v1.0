@@ -1,61 +1,31 @@
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.IO;
-using System.Windows.Input;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Styling;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
-using MsBox.Avalonia.Enums;
-using ReactiveUI;
-using Newtonsoft.Json;
-using db = MarketProject.Models.Database;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
-namespace MarketProject.ViewModels;
+namespace Rango.App.ViewModels;
 
-public class OptionsViewModel : ViewModelBase
+public partial class OptionsViewModel : ViewModelBase
 {
-    public ICommand AccessWebSite { get; }
-    public ICommand SentAMailTo { get; }
-    public ICommand DoRangoBackup { get; }
-    public static event Action<bool> backupAction;
-
     private const string _light = "Claro";
     private const string _dark = "Escuro";
+
+    [ObservableProperty]
     private string _currentAppTheme;
 
-    public string CurrentAppTheme
+    partial void OnCurrentAppThemeChanged(string value)
     {
-        get => _currentAppTheme;
-        set
-        {
-            var theme = this.RaiseAndSetIfChanged(ref _currentAppTheme, value);
-            if (GetTheme(theme) == null) return;
-            Application.Current.RequestedThemeVariant = GetTheme(theme);
-        }
+        var theme = GetTheme(value);
+        if (theme is null) return;
+        Application.Current.RequestedThemeVariant = theme;
     }
 
     public OptionsViewModel()
     {
-        // Definindo a lista de temas e o padrão quando for iniciado
         Themes = new ObservableCollection<string> { _dark, _light };
         DefaultThemes();
-
-        AccessWebSite = ReactiveCommand.Create(() =>
-        {
-            ProcessStartInfo psi = new ProcessStartInfo
-            {
-                FileName = "https://pietromauergodoy.github.io/ranGO_WebSite/",
-                UseShellExecute = true
-            };
-            Process.Start(psi);
-        });
-
-        SentAMailTo = ReactiveCommand.Create(SentEmail);
-        DoRangoBackup = ReactiveCommand.Create(BackupFiles);
     }
 
     public void DefaultThemes()
@@ -63,7 +33,19 @@ public class OptionsViewModel : ViewModelBase
         CurrentAppTheme = _dark;
     }
 
-    private void SentEmail()
+    [RelayCommand]
+    private void AccessWebSite()
+    {
+        ProcessStartInfo psi = new ProcessStartInfo
+        {
+            FileName = "https://pietromauergodoy.github.io/ranGO_WebSite/",
+            UseShellExecute = true
+        };
+        Process.Start(psi);
+    }
+
+    [RelayCommand]
+    private void SentAMailTo()
     {
         ProcessStartInfo psi = new ProcessStartInfo
         {
@@ -83,52 +65,5 @@ public class OptionsViewModel : ViewModelBase
             _dark => ThemeVariant.Dark,
             _ => null
         };
-    }
-
-    public async void BackupFiles()
-    {
-        string Today = DateTime.Now.ToShortDateString().Replace('/', '.');
-        List<string> jsonLists = new()
-        {
-            JsonConvert.SerializeObject(db.SupplyList), JsonConvert.SerializeObject(db.ProductsList),
-            JsonConvert.SerializeObject(db.OrdersList), JsonConvert.SerializeObject(db.FoodsMenuList)
-        };
-        var backupFilesName = new List<string>
-        {
-            "supplys.json", "products.json",
-            "orders.json", "foodMenu.json"
-        };
-
-        for (int i = 0; i < backupFilesName.Count; i++)
-        {
-            string dirPath = $@"C:\ranGO\Backup\{Today}\";
-            string filePath = dirPath + @$"\{backupFilesName[i]}";
-            if (File.Exists(filePath))
-                File.Delete(filePath);
-            else
-                Directory.CreateDirectory(dirPath);
-            await using StreamWriter sw = new(filePath);
-            await sw.WriteLineAsync(jsonLists[i]).ConfigureAwait(false);
-        }
-
-        var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-        {
-            ContentHeader = "Backup realizado com Sucesso!",
-            ContentMessage = "O Backup dos dados registrados no software ranGO! foram salvos!",
-            ButtonDefinitions = ButtonEnum.Ok,
-            Icon = Icon.Success,
-            CanResize = false,
-            ShowInCenter = true,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            SystemDecorations = SystemDecorations.BorderOnly
-        });
-        await msgBox.ShowAsync().ConfigureAwait(false);
-        OnBackupAction(true);
-    }
-
-    protected virtual void OnBackupAction(bool obj)
-    {
-        backupAction?.Invoke(obj);
     }
 }

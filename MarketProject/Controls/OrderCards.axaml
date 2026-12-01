@@ -3,7 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="479" d:DesignHeight="150"
-             x:Class="MarketProject.Controls.OrderCards"
+             x:Class="Rango.App.Controls.OrderCards"
              Width="479"
              Height="150"
              CornerRadius="15"
@@ -12,13 +12,11 @@
              Foreground="Black"
              FontFamily="{StaticResource FilsonPro}"
              Margin="43 35">
-   
-    <!-- Design Não programado, somente UI feito. Necessário bindar propriedades de texto -->
     <Grid Margin="20 10" Name="OrderCardContentGrid">
         <StackPanel Classes="OrderCardR1">
             <StackPanel Orientation="Horizontal" Margin="0">
                 <Label Name="TableNumberLabel"/>
-                <Label Name="OrderIdLabel"/>
+                <Label Name="OrderIdLabel" Opacity="0.6"/>
             </StackPanel>
             <Border/>
             <StackPanel>
@@ -27,10 +25,13 @@
             </StackPanel>
             <StackPanel>
                 <Label Content="Pedidos: "/>
-                <Label Name="OrderFoodsLabel" FontWeight="Bold"/>
+                <TextBlock Name="OrderFoodsLabel" FontWeight="Bold" FontSize="16" MaxWidth="330"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <StackPanel>
-                <Button Background="#3374B9" Content="Editar" Click="EditOrder_OnClick"/>
+                <Button Name="EditOrderButton" Background="#3374B9" Content="Editar" Click="EditOrder_OnClick"/>
+                <Button Name="ViewOrderButton" Background="#3374B9" Content="Ver detalhes" Click="ViewOrder_OnClick"
+                        ToolTip.Tip="Visualizar o que foi pedido" IsVisible="False"/>
                 <Button Classes="StatusOrderButton" Click="OrderStatus_OnClick" Name="OrderStatusButton">
                     <Svg Name="ButtonIconSvg"/>
                 </Button>
@@ -38,6 +39,8 @@
         </StackPanel>
         <Canvas Grid.Column="0">
             <StackPanel Canvas.Left="380" Classes="OrderCardR2" Name="OrderStatusStackPanel"/>
+            <TextBlock Canvas.Left="300" Canvas.Top="100" Width="139" TextAlignment="Right"
+                       Name="OrderTotalTextBlock" FontSize="18" FontWeight="Bold" />
         </Canvas>
     </Grid>
 </UserControl>

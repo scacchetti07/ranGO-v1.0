@@ -6,9 +6,9 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
-using MarketProject.ViewModels;
+using Rango.App.ViewModels;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class RegisterMinMaxView : UserControl
 {
@@ -53,10 +53,10 @@ public partial class RegisterMinMaxView : UserControl
         }
     }
     
-    // Botões para alterar o conteúdo do text box de acordo com a sessão que for escolhida
+    /// <summary>Botões para alterar o conteúdo do text box de acordo com a sessão que for escolhida.</summary>
     private void WeekdaysButton(object sender, RoutedEventArgs e)
     {
-        SelectedButton = WeekdayButton; // Definindo o estilo de seleção no botão
+        SelectedButton = WeekdayButton;
         MinTextBox.Bind(TextBox.TextProperty, new Binding("WeekdaysMin"));
         MaxTextBox.Bind(TextBox.TextProperty, new Binding("WeekdaysMax"));
         _vmMinMax.SectionTitle = "Em dias úteis";

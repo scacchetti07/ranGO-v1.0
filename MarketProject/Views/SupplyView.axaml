@@ -2,23 +2,20 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="clr-namespace:MarketProject.ViewModels"
-             xmlns:controls="clr-namespace:MarketProject.Controls"
+             xmlns:vm="clr-namespace:Rango.App.ViewModels"
+             xmlns:controls="clr-namespace:Rango.App.Controls"
              mc:Ignorable="d" d:DesignWidth="1581" d:DesignHeight="1026"
              x:DataType="vm:SupplyViewModel"
-             x:Class="MarketProject.Views.SupplyView"
+             x:Class="Rango.App.Views.SupplyView"
              Width="1581"
              Height="1026"
              FontFamily="{StaticResource FilsonPro}">
-    <UserControl.DataContext>
-        <vm:SupplyViewModel />
-    </UserControl.DataContext>
     <Grid>
         <StackPanel Classes="SupplyView">
             <DockPanel>
                 <Panel Classes="SearchTextBox">
-                    <TextBox Watermark="Procure por CNPJ ou Nome do fornecedor..." MaxLength="20" Name="SearchTextBox"
-                             TextChanged="SearchTextBox_OnTextChanged" />
+                    <TextBox Watermark="Procure por código (SP-...), CNPJ ou nome..." MaxLength="20" Name="SearchTextBox"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
                     <Image Source="{SvgImage /Assets/Icons/SVG/IconSearch.svg}" />
                 </Panel>
 
@@ -37,7 +34,8 @@
                         <TextBlock Text="Cadastrar Fornecedor" />
                     </StackPanel>
                 </Button>
-                <Button DockPanel.Dock="Right" Classes="DefineSupplyDeliverButton" Name="SendSupplyDeliverButton" Click="SendSupplyDeliverButton_OnClick">
+                <Button DockPanel.Dock="Right" Classes="DefineSupplyDeliverButton" Name="SendSupplyDeliverButton" Click="SendSupplyDeliverButton_OnClick"
+                        Classes.DefineSupplyDeliverButtonToolTip="{Binding IsDeliveryInProgress}">
                     <StackPanel >
                         <Svg />
                         <TextBlock Text="Definir Entrega" />
@@ -51,6 +49,8 @@
                       IsReadOnly="True"
                       IsScrollInertiaEnabled="True"
                       Name="SupplyDataGrid"
+                      ItemsSource="{Binding Items}"
+                      IsVisible="{Binding !IsEmpty}"
                       GridLinesVisibility="Horizontal">
                 <DataGrid.Styles>
                     <Style Selector="DataGridColumnHeader">
@@ -64,11 +64,12 @@
                     <Style Selector="DataGridColumnHeader:nth-child(1)">
                         <Setter Property="CornerRadius" Value="10 0 0 10" />
                     </Style>
-                    <Style Selector="DataGridColumnHeader:nth-child(6)">
+                    <Style Selector="DataGridColumnHeader:nth-child(7)">
                         <Setter Property="CornerRadius" Value="0 10 10 00" />
                     </Style>
                 </DataGrid.Styles>
                 <DataGrid.Columns>
+                    <DataGridTextColumn Header="Código" Width="0.8*" Binding="{Binding Code}" />
                     <DataGridTextColumn Header="CNPJ" Width="*" Binding="{Binding Cnpj}" />
                     <DataGridTextColumn Header="Nome" Width="*" Binding="{Binding Name}" />
                     <DataGridTextColumn Header="Telefone" Width="*" Binding="{Binding Phone}" />
@@ -77,6 +78,10 @@
                     <DataGridTextColumn Header="Prazo de Entrega" Width="*" Binding="{Binding Date}" />
                 </DataGrid.Columns>
             </DataGrid>
+            <controls:EmptyState IsVisible="{Binding IsEmpty}"
+                                 IconPath="/Assets/Icons/SVG/IconAddSupply.svg"
+                                 Title="Nenhum fornecedor adicionado"
+                                 Description="{Binding EmptyDescription}" />
         </StackPanel>
         <controls:AnimatedPopup x:Name="AddPopup"
                                 PlacementMode="Absolute"

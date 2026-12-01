@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Avalonia;
 using System.IO;
@@ -6,20 +6,20 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
-using MarketProject.Extensions;
-using MarketProject.Models;
-using MarketProject.ViewModels;
+using Rango.App.Extensions;
+using Rango.Business.Models;
+using Rango.App.ViewModels;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class HomeView : Window
 {
     private Button? _selectedButton;
 
-    // Chamando as funcionalidades do HomeViewModel
+    /// <summary>ViewModel da tela principal (navegação entre as abas).</summary>
     private HomeViewModel ViewModel => DataContext as HomeViewModel;
     
     public HomeView()
@@ -41,31 +41,37 @@ public partial class HomeView : Window
         this.ResponsiveWindow();
     }
 
-    // Método que verifica se a variável do botão selecionado é nula,
-    // Caso for verdade, ele retorna nada, se não for, ele remove o estilo de selecionado
+    /// <summary>Remove o estilo de selecionado do botão atual, se houver.</summary>
     private void unSelectButton()
     {
         _selectedButton?.Classes.Remove("isSelected");
     }
 
-    // Método que adiciona uma seleção visual no botão clicado
+    /// <summary>Adiciona a seleção visual no botão clicado.</summary>
     private void selectButton(Button? btn)
     {
         _selectedButton = btn;
         _selectedButton.Classes.Add("isSelected");
     }
 
-    // Método que verifica se aquele botão 
+    /// <summary>Move a seleção visual do botão anterior para o botão clicado.</summary>
     private void toggleSelectedButton(Button? btn)
     {
-        unSelectButton(); // ele remove o estilo caso a variável _selectedButton tiver algum valor
-        selectButton(btn); // ele adiciona o estilo de selecionado ao botão clicado
+        unSelectButton();
+        selectButton(btn);
     }
     
     private void btnDashboard(object sender, RoutedEventArgs e)
     {
+        OpenDashboard(sender as Button);
+    }
+
+    /// <summary>Abre a aba Dashboard já com os indicadores atualizados.</summary>
+    private async void OpenDashboard(Button? button)
+    {
         TabGeral.SelectedIndex = 1;
-        toggleSelectedButton(sender as Button);
+        toggleSelectedButton(button);
+        await DashboardScreen.RefreshAsync();
     }
     private void btnStorage(object sender, RoutedEventArgs e)
     {
@@ -111,7 +117,6 @@ public partial class HomeView : Window
 
     private void OpenDashboardToBegin_OnClick(object sender, RoutedEventArgs e)
     {
-        TabGeral.SelectedIndex = 1;
-        toggleSelectedButton(DashboardButton);
+        OpenDashboard(DashboardButton);
     }
 }

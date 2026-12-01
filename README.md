@@ -1,82 +1,189 @@
-# ranGO! - Sistema de Controle e Gerenciamento para Restaurantes
+# ranGO! — Gestão logística para restaurantes
 
-Bem-vindo ao repositório da **ranGO!**, uma solução completa para o gerenciamento de restaurantes que inclui controle de estoque, gerenciamento de fornecedores, acompanhamento de pedidos e um dashboard interativo para visão geral do sistema. Desenvolvido pela startup **ranGO!**, nossa plataforma oferece um sistema intuitivo e eficiente que atende às necessidades operacionais dos restaurantes de maneira prática e escalável.
+O **ranGO!** é um sistema desktop que centraliza, em um só lugar, toda a cadeia logística de um restaurante:
+**estoque, fornecedores, cardápio e pedidos**, com um **dashboard** que se atualiza em tempo real.
 
-## 📖 Sobre o Produto
-A **ranGO!** é uma empresa de tecnologia focada no desenvolvimento de sistemas de gestão para o setor gastronômico. Nosso produto principal é um aplicativo para restaurantes que permite escolher entre três planos, com funcionalidades ajustáveis de acordo com a necessidade de cada estabelecimento. As principais funcionalidades incluem:
+## 🎯 Objetivo
 
-- **Controle de Estoque Virtual**
-- **Gerenciamento de Fornecedores**
-- **Monitoramento de Pedidos**
-- **Dashboard para Visão Geral**
+Otimizar o fluxo logístico dos restaurantes de forma **organizada e centralizada**, para que o
+**consumidor final nunca fique sem o prato que deseja** — nem receba a notícia, de surpresa, de que ele acabou.
+
+Para isso, o ranGO! conecta as pontas da operação:
+
+- o **estoque** mostra o que existe e o quanto falta para o mínimo/máximo de cada dia;
+- os **fornecedores** e suas **entregas** ficam registrados, com prazo e produtos fornecidos;
+- os **pratos do cardápio** são ligados aos **produtos do estoque** que usam como ingrediente;
+- os **pedidos** acompanham o fluxo da cozinha até a mesa;
+- o **dashboard** resume tudo isso e se atualiza sozinho a cada alteração.
 
 ## ✨ Funcionalidades
 
-### 1. Controle de Estoque Virtual 📦
-Gerencie os produtos no estoque de forma eficiente e intuitiva:
-- Cadastro e armazenamento de dados dos produtos, como:
-  - **Nome e Descrição** do produto
-  - **Fornecedor** e **Código de Identificação**
-  - **Preço Unitário**, **Unidade de Medida** e **Quantidade Atual**
-  - **Data de Validade** e **Imagem do Produto**
-  - **Quantidade Máxima e Mínima** de suporte no estoque
+### Login e restaurante
+- Acesso por e-mail e senha (senhas armazenadas com **BCrypt**).
+- Cada usuário pertence a um restaurante: todos os dados exibidos são filtrados pelo restaurante do usuário logado.
 
-- **Gerenciamento do Estoque**:
-  - A cada movimento, é possível atualizar a quantidade do produto manualmente.
-  - Alarmes automáticos são ativados quando o produto atinge a quantidade mínima ou quando a data de validade se aproxima, garantindo um controle constante e seguro dos insumos.
+### 📊 Dashboard (atualização automática)
+- **Estoque**: quantidade de produtos ativos e ocupação do estoque em relação aos limites máximos do dia
+  (dias úteis ou fim de semana).
+- **Entrega em andamento**: fornecedor com entrega declarada.
+- **Pedidos em andamento**: pedidos não fechados e quanto representam do total.
+- **Pratos recém-adicionados**: os 3 últimos pratos do cardápio (clique para ver os detalhes).
+- Atualiza **na hora** quando algo é incluído, editado ou excluído em qualquer tela, e consulta o banco
+  periodicamente (a cada 30 s, enquanto visível) para refletir alterações feitas em outros computadores.
 
-### 2. Gerenciamento de Fornecedores 🤝
-Adicione e gerencie seus fornecedores favoritos para um abastecimento mais eficiente:
-- Cadastro de fornecedores com informações detalhadas:
-  - **Nome do Fornecedor**
-  - **Produtos Fornecidos**
-  - **Endereço e CEP**
-  - **Telefone, E-mail e CNPJ**
-  - **Prazo de Entrega**
+### 📦 Estoque
+- Cadastro, edição, busca e exclusão de produtos: GTIN, nome, descrição, preço, unidade de medida,
+  validade, quantidade atual e fornecedor.
+- **Limites mínimo e máximo** por contexto: dias úteis, fins de semana e eventos.
+- **Quitar produto**: dá baixa de uma quantidade do estoque.
+- Busca por **código (PR-…)**, **GTIN** ou **nome**.
 
-- **Opções de Gerenciamento**:
-  - Contate os fornecedores diretamente pela plataforma.
-  - Edite ou exclua informações quando necessário para manter o cadastro atualizado.
+### 🤝 Fornecedores
+- Cadastro com **consulta automática de CNPJ** (ReceitaWS) e **CEP** (ViaCEP).
+- Telefone, e-mail, endereço, prazo de entrega e produtos fornecidos.
+- **Declaração de entrega**: marca o fornecedor com entrega em andamento (uma por vez) e permite encerrá-la.
+- Busca por **código (SP-…)**, **CNPJ** ou **nome**.
 
-### 3. Monitoramento de Pedidos 📋
-Controle os pedidos em tempo real, do preparo até a entrega, com opção de integração futura para dispositivos móveis:
-- Cadastro e edição de novos pratos.
-- **Gerenciamento de Pedidos**:
-  - Criação, edição, exclusão e finalização de pedidos.
-  - Filtragem de pedidos por status: **Novos**, **Em Preparação** e **Concluídos**.
-  - Visualização do tempo de preparo, preço e nome do atendente responsável.
-  - Quando concluído, o sistema atualiza o estoque automaticamente com a baixa dos ingredientes utilizados.
+### 🍽️ Cardápio
+- Pratos com nome, descrição, preço, **categoria**, **foto** e **ingredientes do estoque**.
+- Fotos por botão ou arrastar e soltar, **otimizadas automaticamente** (até 1024 px, JPEG, orientação corrigida).
+- Prato **indisponível** continua no cardápio, mas não entra em pedidos novos.
+- Filtro por categoria e busca por **nome** ou **código (MN-…)**.
 
-### 4. Dashboard 📊
-Acompanhe métricas e informações essenciais de maneira visual:
-- Gráficos e indicadores sobre:
-  - **Capacidade do Estoque**
-  - **Produtos mais Demandados**
-  - **Dias com Maior Volume de Pedidos**
-  - **Média de Vendas**
-  - **Tempo de Entrega dos Fornecedores**
+### 📋 Pedidos
+- Mesa, garçom (usuário do restaurante), pratos com **total calculado na hora** e observações.
+- Fluxo de status com um clique: **Novo → Preparando → Em atendimento → Fechado**.
+- Abas por status, busca por **mesa** ou **código (PD-…)**.
+- Pedido fechado pode ser **visualizado em detalhes** (somente leitura).
+- O painel do cardápio abre ao lado dos pedidos, e a grade se reorganiza para ocupar a tela.
 
-Este dashboard oferece uma visão completa para tomada de decisão rápida e informada.
+### 🔒 Dados preservados
+- Todas as exclusões são **lógicas** (*soft delete*): o registro é apenas marcado como excluído.
+  Pratos removidos do cardápio continuam no histórico dos pedidos em que já foram usados.
+- Mensagens de erro amigáveis na tela; os detalhes técnicos vão para
+  `%LOCALAPPDATA%\Rango\logs\rango-errors.log`.
 
-## 🛠️ Tecnologias Utilizadas
+### 🚧 Em breve
+- **Backup e restauração dos dados** — a função está desabilitada e será implementada em uma versão futura.
 
-- **Backend**: [Linguagem C#.NET](https://learn.microsoft.com/pt-br/dotnet/csharp/tour-of-csharp/) e [Asp.NET](https://dotnet.microsoft.com/pt-br/apps/aspnet) 
-- **Frontend**: [Avalonia UI Framework](https://avaloniaui.net/)
-- **Banco de Dados**: [MongoDB](https://www.mongodb.com/pt-br/docs/drivers/csharp/current/)
-- **Interface de Usuário (UI)**: [Figma para design](https://www.figma.com) [XAML para design do sistema](https://docs.avaloniaui.net/docs/basics/user-interface/introduction-to-xaml)
+## 🛠️ Tecnologias
 
-## 🚀 Como Instalar
+| Camada | Tecnologia |
+| --- | --- |
+| Linguagem / plataforma | C# 12, [.NET 8](https://dotnet.microsoft.com/) |
+| Interface | [Avalonia UI 11.3](https://avaloniaui.net/) (XAML, multiplataforma), Material.Avalonia, Svg.Skia, MessageBox.Avalonia |
+| Arquitetura | MVVM com [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/), injeção de dependência (Microsoft.Extensions.DependencyInjection) |
+| Acesso a dados | Entity Framework Core 8 + Npgsql |
+| Banco de dados | PostgreSQL hospedado no [Supabase](https://supabase.com/) |
+| Imagens | SkiaSharp (otimização das fotos); armazenamento local ou Supabase Storage |
+| Segurança | BCrypt.Net-Next |
+| Integrações | [ViaCEP](https://viacep.com.br/) e [ReceitaWS](https://receitaws.com.br/) |
 
-1. Clone o repositório:
-```bash
- git clone https://github.com/scacchetti07/ranGO.git
+### Estrutura do projeto
+
 ```
-2. Instale as dependências:
-```bash
- cd rango
- npm install
+rango-avalonia/
+├── MarketProject/        # Rango.App — aplicação desktop (Views, ViewModels, Controls, Styles, Assets)
+├── Rango.Business/       # Regras de negócio: Models, DTOs, Services, Repositories, mapeamentos EF
+├── database/             # schema.sql (estrutura do banco) e seed-demo.sql (usuário de demonstração)
+└── rango.sln
 ```
-3. Inicie o sistema:
+
+## 🚀 Como executar
+
+### Opção 1 — Baixar a versão pronta (sem instalar nada)
+
+1. Acesse a página de [Releases](https://github.com/scacchetti07/ranGO-v1.0/releases) e baixe o arquivo do seu sistema:
+   - **Windows (64 bits)**: `ranGO-win-x64-teste.zip`
+   - **Linux (64 bits)**: `ranGO-linux-x64-teste.zip`
+
+   Os pacotes `-teste` já vêm conectados ao banco de demonstração. Os pacotes `-publico` não trazem conexão:
+   use-os com o seu próprio banco (veja [Configuração](#️-configuração)).
+2. Extraia o arquivo em uma pasta.
+4. Execute:
+   - Windows: `Rango.App.exe` (se o SmartScreen avisar, clique em *Mais informações → Executar assim mesmo*;
+     o executável não é assinado digitalmente).
+   - Linux: `chmod +x Rango.App && ./Rango.App`
+
+A versão publicada já inclui o .NET — não é necessário instalá-lo.
+
+### Opção 2 — Executar pelo código-fonte
+
+Pré-requisitos: [.NET SDK 8](https://dotnet.microsoft.com/download/dotnet/8.0) e um banco PostgreSQL
+(Supabase ou local).
+
 ```bash
- npm start
+git clone https://github.com/scacchetti07/ranGO-v1.0.git
+cd ranGO-v1.0
+dotnet restore rango.sln
+dotnet run --project MarketProject/Rango.App.csproj
 ```
+
+### Gerar a versão publicável
+
+```bash
+# Windows
+dotnet publish MarketProject/Rango.App.csproj -c Release -r win-x64 --self-contained true \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist/win-x64
+
+# Linux
+dotnet publish MarketProject/Rango.App.csproj -c Release -r linux-x64 --self-contained true \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist/linux-x64
+```
+
+## ⚙️ Configuração
+
+### 1. Banco de dados
+
+Para usar um banco próprio, crie um projeto no Supabase (ou um PostgreSQL 14+) e execute, no SQL Editor:
+
+1. [`database/schema.sql`](database/schema.sql) — cria as tabelas;
+2. [`database/seed-demo.sql`](database/seed-demo.sql) — cria um restaurante e o usuário de demonstração
+   **admin@rango.demo / rango123** (troque a senha antes de usar de verdade).
+
+As categorias do cardápio são criadas automaticamente no primeiro uso.
+
+### 2. Conexão
+
+Crie um arquivo **`appsettings.Local.json`** ao lado do executável (ou em `MarketProject/` ao rodar pelo
+código). Ele sobrescreve o `appsettings.json` e é ignorado pelo git, mantendo as credenciais fora do repositório:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=SEU_HOST;Port=5432;Database=postgres;Username=SEU_USUARIO;Password=SUA_SENHA;SSL Mode=Require;Trust Server Certificate=true"
+  }
+}
+```
+
+Ao rodar pelo código-fonte, também é possível usar o `MarketProject/appsettings.Development.json`
+(ignorado pelo git), carregado quando `DOTNET_ENVIRONMENT=Development` — já definido no perfil de execução
+em `Properties/launchSettings.json`.
+
+No Supabase, os dados de conexão ficam em *Project Settings → Database → Connection string*
+(use o **Session pooler**, porta 5432).
+
+> ⚠️ Nunca publique a senha do banco no repositório ou em uma release. Para testes por terceiros, prefira um
+> usuário do Postgres com permissões restritas.
+
+### 3. Fotos dos pratos (opcional)
+
+Por padrão, as fotos ficam no próprio computador (`%LOCALAPPDATA%\Rango\photos`). Para compartilhá-las
+entre computadores via Supabase Storage:
+
+1. Crie o bucket **`rango-photos`** no Supabase (*Storage*);
+2. Informe a chave no `appsettings.Local.json`:
+
+```json
+{
+  "Supabase": {
+    "Url": "https://SEU_PROJETO.supabase.co",
+    "ServiceKey": "SUA_SERVICE_ROLE_KEY",
+    "PhotosBucket": "rango-photos"
+  }
+}
+```
+
+---
+
+Desenvolvido pela equipe **ranGO!**.

@@ -1,200 +1,151 @@
-using System;
-using System.Collections;
-using Avalonia;
-using MarketProject.Models;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.Globalization;
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Data;
-using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.Platform;
-using Avalonia.Threading;
-using MarketProject.Controllers;
-using MarketProject.ViewModels;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
+using Microsoft.Extensions.DependencyInjection;
 using MsBox.Avalonia.Enums;
-using ReactiveUI;
-using StorageCtrl = MarketProject.Controllers.StorageController;
+using Rango.App.Helpers;
+using Rango.App.ViewModels;
+using Rango.Business.Models;
 
-namespace MarketProject.Views;
+namespace Rango.App.Views;
 
 public partial class StorageView : UserControl
-{ 
-    private StorageViewModel _vm => DataContext as StorageViewModel;
-    
+{
+    private StorageViewModel? _vm => DataContext as StorageViewModel;
+
     public StorageView()
     {
         InitializeComponent();
-        ProductsDataGrid.ItemsSource = Database.ProductsList.Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
-        InitMethods();
-        Database.DatabaseRestored += () =>
-        {
-            Dispatcher.UIThread.Post(InitMethods);
-            UpdateProductsDatagrid(null,null);
-        };
+        Loaded += async (_, _) => await LoadProductsAsync();
     }
 
-    private void InitMethods()
+    private async Task LoadProductsAsync()
     {
-        // Resolução do Erro: Call Invalid Thread
-        Database.ProductsList.CollectionChanged += UpdateProductsDatagrid;
-        Database.SupplyList.CollectionChanged += UpdateProductsDatagrid;
+        if (_vm is null)
+            DataContext = GetService<StorageViewModel>();
+        await _vm!.LoadProductsAsync();
     }
 
-    private void UpdateProductsDatagrid(object sender, NotifyCollectionChangedEventArgs e)
+    private async void RegisterProductButton(object? sender, RoutedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
+        if (!await _vm!.HasSuppliersAsync())
         {
-            ProductsDataGrid.ClearValue(DataGrid.ItemsSourceProperty);
-            IEnumerable<Product> list = (sender as ObservableCollection<Product>) ?? (IEnumerable<Product>)Database.ProductsList.ToList();
-            ProductsDataGrid.ItemsSource = list
-                .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
-        }, DispatcherPriority.Background);
-    }
-    
-    private async void RegisterProductButton(object sender, RoutedEventArgs e)
-    {
-        ProductAddView RegisProdView = new()
-        {
-            Title = "Cadastro de Produtos",
-            WindowStartupLocation= WindowStartupLocation.CenterScreen,
-            ExtendClientAreaChromeHints= ExtendClientAreaChromeHints.NoChrome,
-            ExtendClientAreaToDecorationsHint = true,
-            CanResize = false,
-            ShowInTaskbar = false,
-            SizeToContent = SizeToContent.WidthAndHeight
-        };
-        RegisProdView.ProductAdded += (product) =>
-        {
-            if (product is null)
-            {
-                DeletePopup.IsOpen = true;
-                IconDeleteProd.Path = "/Assets/Icons/SVG/IconInfo.svg";
-                DeleteProdLabel.Content = "Data Inválida";
-                ContentDeleteTextBlock.Text = $"A data inserida é inferior a data atual '{DateTime.Now}'!";
-                return;
-            }
-            AddPopup.IsOpen = true;
-            AddProdLabel.Content = "Novo Produto Adicionado!";
-            ContentAddTextBlock.Text = $"Produto '{product.Name}' foi adicionado com sucesso!";
-        };
-        await RegisProdView.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!.Parent!);
+            await RangoWarn.Create("Nenhum fornecedor cadastrado",
+                "É necessário cadastrar um fornecedor antes de adicionar um produto ao estoque.\n" +
+                "Acesse a aba de Fornecedores e cadastre um.", MessageBoxFlags.WARNING).ShowAsync();
+            return;
+        }
+
+        await OpenProductAddViewAsync(null, name =>
+            ShowAddPopup("Novo Produto Adicionado!", $"Produto '{name}' foi adicionado com sucesso!"));
     }
 
-    private void ChangeMinMaxTable_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void EditButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (ProductsDataGrid == null) return;
-        
-        ProductsDataGrid.ClearValue(DataGrid.ItemsSourceProperty);
-        ProductsDataGrid.ItemsSource = Database.ProductsList
-            .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex)); 
+        var product = GetSelectedProduct();
+        if (product is null) return;
+
+        await OpenProductAddViewAsync(product, name =>
+            ShowAddPopup("Produto Editado!", $"O Produto '{name}' foi editado com sucesso!"));
     }
 
-    private async void RemoveProductButton(object sender, RoutedEventArgs e)
+    private async void DeleteButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        RemoveProductView removeProductView = new()
+        var row = ProductsDataGrid.SelectedItems.Cast<ProductDataGrid>().FirstOrDefault();
+        if (row is null || _vm is null)
         {
-            Title = "Remover Produtos",
+            await WarnNoSelection();
+            return;
+        }
+
+        var confirm = await RangoWarn.CreateYesNo("Excluir produto do estoque",
+            $"Você realmente deseja excluir \"{row.Name}\" do estoque em definitivo?").ShowAsync();
+        if (confirm == ButtonResult.No) return;
+
+        var response = await _vm.DeleteAsync(row);
+        if (!response.isValid)
+        {
+            await RangoWarn.Create("Erro ao excluir produto", response.message, MessageBoxFlags.ERROR).ShowAsync();
+            return;
+        }
+
+        ShowDeletePopup("/Assets/Icons/SVG/IconRemove.svg", "Produto Removido!",
+            $"O '{row.Name}' foi removido do estoque com sucesso!");
+    }
+
+    /// <summary>Quitar produto: dá baixa de uma quantidade no total em estoque.</summary>
+    private async void RemoveProductButton(object? sender, RoutedEventArgs e)
+    {
+        var removeProductView = new RemoveProductView(GetService<RemoveProductViewModel>())
+        {
+            Title = "Quitar Produto",
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome,
             ExtendClientAreaToDecorationsHint = true,
             CanResize = false,
             ShowInTaskbar = false,
         };
-        removeProductView.ProductDeleted += (product) =>
+        removeProductView.ProductWrittenOff += async product =>
         {
-            DeletePopup.IsOpen = true;
-            IconDeleteProd.Path = "/Assets/Icons/SVG/IconDeleteTotal.svg";
-            DeleteProdLabel.Content = "Total do produto quitado!";
-            ContentDeleteTextBlock.Text = $"O total do '{product.Name}' foi atualizado no sistema.";
+            ShowDeletePopup("/Assets/Icons/SVG/IconDeleteTotal.svg", "Total do produto quitado!",
+                $"O total do '{product.Name}' foi atualizado no sistema.");
+            await LoadProductsAsync();
         };
-        await removeProductView.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!.Parent!).ConfigureAwait(false);
+        await removeProductView.ShowDialog(GetOwnerWindow());
     }
 
-    private async void EditButton_OnClick(object sender, RoutedEventArgs e)
+    private async Task OpenProductAddViewAsync(Products? product, System.Action<string> onSaved)
     {
-        var product = ProductsDataGrid.SelectedItems.Cast<ProductDataGrid>().FirstOrDefault();
-        if (product is null) return;
-        var selectedProducts = StorageCtrl.FindProduct(product.Gtin);
-        
-        ProductAddView editProduct = new(selectedProducts)
+        ProductAddView productAddView = new(GetService<ProductAddViewModel>(), product)
         {
             Title = "Cadastro de Produtos",
-            WindowStartupLocation= WindowStartupLocation.CenterScreen,
-            ExtendClientAreaChromeHints= ExtendClientAreaChromeHints.NoChrome,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome,
             ExtendClientAreaToDecorationsHint = true,
             CanResize = false,
             ShowInTaskbar = false,
             SizeToContent = SizeToContent.WidthAndHeight
         };
-        
-        editProduct.ProductAdded += (product) =>
+        productAddView.ProductAdded += async saved =>
         {
-            AddPopup.IsOpen = true;
-            AddProdLabel.Content = "Produto Editado!";
-            ContentAddTextBlock.Text = $"O Produto '{product.Name}' foi editado com sucesso!";
+            onSaved(saved.Name);
+            await LoadProductsAsync();
         };
-        await editProduct.ShowDialog((Window)Parent!.Parent!.Parent!.Parent!.Parent!);
-        
+        await productAddView.ShowDialog(GetOwnerWindow());
     }
 
-    private async void DeleteButton_OnClick(object sender, RoutedEventArgs e)
+    private Products? GetSelectedProduct()
     {
-        var product = ProductsDataGrid.SelectedItems.Cast<ProductDataGrid>().FirstOrDefault();
-        if (product is null) return;
-        var selectedProducts = StorageCtrl.FindProduct(product.Gtin);
-        
-        var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-        {
-            ContentHeader = "Excluir produto do estoque",
-            ContentMessage = $"Você realmente deseja excluir \"{selectedProducts.Name}\" do estoque em definitivo?",
-            ButtonDefinitions = ButtonEnum.YesNo,
-            Icon = Icon.Warning,
-            CanResize = false,
-            ShowInCenter = true,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            SystemDecorations = SystemDecorations.BorderOnly
-        });
-        var result = await msgBox.ShowAsync().ConfigureAwait(false);
-        if (result == ButtonResult.No) return;
-        StorageCtrl.DeleteProduct(selectedProducts);
-        
-        Dispatcher.UIThread.Post(() =>
-        {
-            DeletePopup.IsOpen = true;
-            IconDeleteProd.Path = "/Assets/Icons/SVG/IconRemove.svg";
-            DeleteProdLabel.Content = "Produto Removido!";
-            ContentDeleteTextBlock.Text = $"O '{product.Name}' foi removido do estoque com sucesso!";    
-            
-        },DispatcherPriority.Background);
-        
+        var row = ProductsDataGrid.SelectedItems.Cast<ProductDataGrid>().FirstOrDefault();
+        var product = row is null ? null : _vm?.FindProduct(row);
+        if (product is null)
+            _ = WarnNoSelection();
+        return product;
     }
 
-    private void SearchTextBox_OnTextChanged(object sender, TextChangedEventArgs e)
+    private static async Task WarnNoSelection()
+        => await RangoWarn.Create("Nenhum produto selecionado",
+            "Selecione um produto na tabela para continuar.", MessageBoxFlags.INFO).ShowAsync();
+
+    private void ShowAddPopup(string title, string message)
     {
-        var keyword = SearchTextBox.Text;
-        if (keyword.Length < 1)
-        {
-            ProductsDataGrid.ItemsSource = Database.ProductsList!
-                .Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
-            return;
-        }
-        
-        var checkGtin = long.TryParse(keyword, out long gtin);
-        IEnumerable<Product> searchedList;
-        if (checkGtin)
-            searchedList = Database.ProductsList.Where(p => p.Gtin.ToString().Contains($"{gtin}"));
-        else
-            searchedList = Database.ProductsList.Where(p => p.Name.ToLower().Contains(keyword.ToLower()));
-            
-        ProductsDataGrid.ItemsSource = searchedList!.Select(p => StorageViewModel.ProductToDataGrid(p, (MinMaxOptions)SchedComboBox.SelectedIndex));
+        AddPopup.IsOpen = true;
+        AddProdLabel.Content = title;
+        ContentAddTextBlock.Text = message;
     }
+
+    private void ShowDeletePopup(string iconPath, string title, string message)
+    {
+        DeletePopup.IsOpen = true;
+        IconDeleteProd.Path = iconPath;
+        DeleteProdLabel.Content = title;
+        ContentDeleteTextBlock.Text = message;
+    }
+
+    private Window GetOwnerWindow() => (Window)TopLevel.GetTopLevel(this)!;
+
+    private T GetService<T>() where T : notnull
+        => ((ServiceProvider)this.FindResource(typeof(ServiceProvider))!).GetRequiredService<T>();
 }

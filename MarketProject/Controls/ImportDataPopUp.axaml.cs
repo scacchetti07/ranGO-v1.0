@@ -6,9 +6,8 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
-using ZstdSharp.Unsafe;
 
-namespace MarketProject.Controls;
+namespace Rango.App.Controls;
 
 public partial class ImportDataPopUp : Window
 {
@@ -59,17 +58,14 @@ public partial class ImportDataPopUp : Window
         Close();
     }
 
-
     private void ImportByBackupButton_OnClick(object sender, RoutedEventArgs e)
     {
-        // Aplicar import automático das tabelas a partir dos arquivos .json já na pasta, alterando diretamente o banco e em seguida atualizando as tabelas.
         ImportOption?.Invoke(null, true);
         Close();
     }
 
     private async void ImportByFileButton_OnClick(object sender, RoutedEventArgs e)
     {
-        // Esperar o arquivo do usuário e depois adaptar para a tabela e dps enviar para o banco de dados.
         FilePickerOpenOptions fileoption = new()
         {
             AllowMultiple = false,

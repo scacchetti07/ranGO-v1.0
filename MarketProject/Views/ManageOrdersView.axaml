@@ -2,10 +2,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="clr-namespace:MarketProject.ViewModels"
-        mc:Ignorable="d" d:DesignWidth="543" d:DesignHeight="630"
-        x:Class="MarketProject.Views.ManageOrdersView"
-        x:DataType="vm:OrderHomeViewModel"
+        xmlns:vm="clr-namespace:Rango.App.ViewModels"
+        xmlns:users="using:Rango.Business.DTOs.Users"
+        mc:Ignorable="d" d:DesignWidth="543" d:DesignHeight="720"
+        x:Class="Rango.App.Views.ManageOrdersView"
+        x:DataType="vm:ManageOrderViewModel"
         FontFamily="{StaticResource FilsonPro}"
         Title="Gerenciando Pedidos - ranGo!"
         WindowStartupLocation="CenterScreen"
@@ -14,13 +15,10 @@
         CanResize="False"
         ShowInTaskbar="False"
         Width="543"
-        Height="630"
+        SizeToContent="Height"
         CornerRadius="20">
-    <Window.DataContext>
-        <vm:OrderHomeViewModel />
-    </Window.DataContext>
     <Grid RowDefinitions="Auto, Auto" Margin="40" Classes="ManageOrderStyles">
-        <TextBlock Classes="ManageOrderTitle" />
+        <TextBlock Classes="ManageOrderTitle" Text="{Binding FormTitle}" />
         <Button Classes="ReturnButton" Click="ReturnButton_OnClick">
             <StackPanel Classes="ReturnButtonStackPanel">
                 <Image Source="{SvgImage /Assets/Icons/SVG/IconReturn.svg}" />
@@ -29,24 +27,47 @@
         </Button>
 
         <StackPanel Grid.Row="1" Classes="ProductRegisterStyle ManageOrderTextBoxes">
-            <Label Content="N° da mesa" />
-            <TextBox Classes="TableNumberManageOrder" Name="TableNumberTextBox" MaxLength="2" />
+            <TextBlock Text="{Binding StatusText}" IsVisible="{Binding IsEditMode}" FontSize="16" Opacity="0.7"
+                       Margin="0 0 0 10" />
 
-            <Label Content="Nome do Garçom: " />
-            <TextBox Name="WaiterNameTextBox" />
+            <Label Content="N° da mesa: *" Target="TableNumberTextBox" />
+            <TextBox Classes="TableNumberManageOrder" Name="TableNumberTextBox" MaxLength="3"
+                     IsReadOnly="{Binding IsReadOnly}"
+                     Text="{Binding TableNumber}" />
 
-            <Label Content="Pratos Pedidos: " />
-            <AutoCompleteBox Watermark="Selecione os pratos" Name="FoodsAutoCompleteBox"
+            <Label Content="Garçom: *" Target="WaiterComboBox" />
+            <ComboBox Name="WaiterComboBox" Width="443" IsEnabled="{Binding CanEdit}"
+                      ItemsSource="{Binding Waiters}"
+                      SelectedItem="{Binding SelectedWaiter}"
+                      PlaceholderText="Selecione o garçom">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="users:UserListDto">
+                        <TextBlock Text="{Binding FullName}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <Label Content="Pratos Pedidos: *" />
+            <AutoCompleteBox Watermark="Digite o prato e pressione Enter" Name="FoodsAutoCompleteBox"
+                             IsVisible="{Binding CanEdit}"
+                             ItemsSource="{Binding AvailableDishNames}"
+                             FilterMode="Contains"
                              KeyDown="FoodsAutoCompleteBox_OnKeyDown"
-                             Text="{Binding FoodName, UpdateSourceTrigger=PropertyChanged}" />
+                             Text="{Binding DishName, UpdateSourceTrigger=PropertyChanged}" />
             <WrapPanel MaxWidth="500" Name="TagContentStackPanel" Orientation="Horizontal" HorizontalAlignment="Left" />
+            <TextBlock Text="{Binding TotalText}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Right"
+                       Margin="0 4 0 10" />
 
-            <Label Content="Detalhes do Pedido: " />
-            <TextBox Height="60" Name="FoodDescriptionTextBox" />
+            <Label Content="Detalhes do Pedido: " Target="FoodDescriptionTextBox" />
+            <TextBox Height="60" Name="FoodDescriptionTextBox" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                     MaxLength="500" Watermark="Ex.: sem cebola, ponto da carne..." Text="{Binding Details}"
+                     IsReadOnly="{Binding IsReadOnly}" />
 
-            <StackPanel Classes="ManageOrderButtons">
-                <Button Background="#3374B9" Content="Adicionar" Name="AddNewOrderButton" Click="AddNewOrder_OnClick" />
-                <Button Background="#D87249" Content="Limpar" />
+            <StackPanel Classes="ManageOrderButtons" IsVisible="{Binding CanEdit}">
+                <Button Background="#3374B9" Content="{Binding SubmitButtonText}" Name="AddNewOrderButton"
+                        Command="{Binding SaveCommand}" />
+                <Button Background="#D87249" Content="{Binding SecondaryButtonText}" Name="SecondaryButton"
+                        Click="SecondaryButton_OnClick" IsEnabled="{Binding !IsBusy}" />
             </StackPanel>
         </StackPanel>
     </Grid>

@@ -3,27 +3,24 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="370" d:DesignHeight="237"
-             x:DataType="vm:OptionsViewModel"
-             xmlns:vm="clr-namespace:MarketProject.ViewModels"
-             x:Class="MarketProject.Controls.RecentlyBackupDashboardCard"
+             x:Class="Rango.App.Controls.RecentlyBackupDashboardCard"
              FontFamily="{StaticResource FilsonPro}"
              CornerRadius="10"
              Width="370"
              Height="237">
-    <UserControl.DataContext>
-        <vm:OptionsViewModel/>
-    </UserControl.DataContext>
     <Border Classes="DashboardCardStyle">
         <StackPanel>
             <StackPanel Spacing="30" Classes="CardTitle">
-                <TextBlock Text="ÚLTIMO BACKUP REALIZADO" FontSize="18" />
+                <TextBlock Text="BACKUP DOS DADOS" FontSize="18" />
                 <Svg Path="/Assets/Icons/SVG/IconSettings.svg" />
             </StackPanel>
             <StackPanel Classes="MainConent">
-                <TextBlock Name="DashboardCardMainContent" Text="0 DIAS" />
+                <TextBlock Name="DashboardCardMainContent" Text="EM BREVE" />
             </StackPanel>
             <Border />
-            <Button Name="BackupButton" Classes="DoBackupDashboardButton" Content="Realizar Novo Backup" Command="{Binding DoRangoBackup}"/>
+            <Button Name="BackupButton" Classes="DoBackupDashboardButton" Content="Disponível em breve"
+                    IsEnabled="False" ToolTip.ShowOnDisabled="True"
+                    ToolTip.Tip="O backup será implementado em uma versão futura." />
         </StackPanel>
     </Border>
 </UserControl>
