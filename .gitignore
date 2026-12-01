@@ -11,6 +11,8 @@
 *.sln.docstates
 .vs/
 appsettings.Development.json
+appsettings.Local.json
+dist/
 
 # Build results
 

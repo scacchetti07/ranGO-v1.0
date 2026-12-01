@@ -2,7 +2,7 @@
 
 namespace Rango.App.Controls;
 
-/// <summary>Card do Dashboard com os dias desde o último backup (o backup ainda não foi migrado para o banco).</summary>
+/// <summary>Card do Dashboard reservado ao backup, que será implementado em uma versão futura.</summary>
 public partial class RecentlyBackupDashboardCard : UserControl
 {
     public RecentlyBackupDashboardCard()

@@ -14,9 +14,15 @@ public class OrdersService : IOrdersService
     private readonly IOrdersRepository _ordersRepository;
     private readonly IDishesRepository _dishesRepository;
     private readonly IUsersRepository _usersRepository;
+    private readonly IDataChangeNotifier _notifier;
 
-    public OrdersService(IOrdersRepository ordersRepository, IDishesRepository dishesRepository, IUsersRepository usersRepository)
+    public OrdersService(
+        IOrdersRepository ordersRepository,
+        IDishesRepository dishesRepository,
+        IUsersRepository usersRepository,
+        IDataChangeNotifier notifier)
     {
+        _notifier = notifier;
         _ordersRepository = ordersRepository;
         _dishesRepository = dishesRepository;
         _usersRepository = usersRepository;
@@ -66,6 +72,7 @@ public class OrdersService : IOrdersService
             };
 
             await _ordersRepository.Add(order);
+            _notifier.Notify(DataArea.Orders);
             return ResponseData<Orders>.Success("Pedido adicionado com sucesso!", order);
         }
         catch (Exception ex)
@@ -99,6 +106,7 @@ public class OrdersService : IOrdersService
             order.Total = dishes.Sum(d => d.Price);
 
             await _ordersRepository.Update(order);
+            _notifier.Notify(DataArea.Orders);
             return ResponseData<string>.Success("Pedido editado com sucesso!", null);
         }
         catch (Exception ex)
@@ -123,6 +131,7 @@ public class OrdersService : IOrdersService
 
             order.Status = next.Value;
             await _ordersRepository.Update(order);
+            _notifier.Notify(DataArea.Orders);
             return ResponseData<Orders>.Success("Status do pedido atualizado!", order);
         }
         catch (Exception ex)
@@ -142,6 +151,7 @@ public class OrdersService : IOrdersService
                 return ResponseData<string>.Fail("Pedido não encontrado.");
 
             await _ordersRepository.SoftDelete([order]);
+            _notifier.Notify(DataArea.Orders);
             return ResponseData<string>.Success("Pedido excluído com sucesso!", null);
         }
         catch (Exception ex)
@@ -161,6 +171,7 @@ public class OrdersService : IOrdersService
                 return ResponseData<string>.Success("Não há pedidos fechados para excluir.", null);
 
             await _ordersRepository.SoftDelete(closed);
+            _notifier.Notify(DataArea.Orders);
             return ResponseData<string>.Success(
                 closed.Count == 1 ? "1 pedido fechado foi excluído." : $"{closed.Count} pedidos fechados foram excluídos.", null);
         }

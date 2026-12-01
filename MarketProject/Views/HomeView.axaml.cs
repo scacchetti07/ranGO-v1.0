@@ -63,8 +63,15 @@ public partial class HomeView : Window
     
     private void btnDashboard(object sender, RoutedEventArgs e)
     {
+        OpenDashboard(sender as Button);
+    }
+
+    /// <summary>Abre a aba Dashboard já com os indicadores atualizados.</summary>
+    private async void OpenDashboard(Button? button)
+    {
         TabGeral.SelectedIndex = 1;
-        toggleSelectedButton(sender as Button);
+        toggleSelectedButton(button);
+        await DashboardScreen.RefreshAsync();
     }
     private void btnStorage(object sender, RoutedEventArgs e)
     {
@@ -110,7 +117,6 @@ public partial class HomeView : Window
 
     private void OpenDashboardToBegin_OnClick(object sender, RoutedEventArgs e)
     {
-        TabGeral.SelectedIndex = 1;
-        toggleSelectedButton(DashboardButton);
+        OpenDashboard(DashboardButton);
     }
 }

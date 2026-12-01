@@ -2,6 +2,7 @@ using Rango.Business.Settings;
 using Rango.Business.Helpers;
 using Rango.Business.DTOs;
 using Rango.Business.DTOs.Products;
+using Rango.Business.Enums;
 using Rango.Business.Interfaces.Repositories;
 using Rango.Business.Interfaces.Services;
 using Rango.Business.Models;
@@ -12,15 +13,18 @@ public class ProductsService : IProductsService
     private readonly IProductRepository _productRepository;
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly ISuppliersRepository _suppliersRepository;
+    private readonly IDataChangeNotifier _notifier;
 
     public ProductsService(
         IProductRepository productRepository,
         IRestaurantRepository restaurantRepository,
-        ISuppliersRepository suppliersRepository)
+        ISuppliersRepository suppliersRepository,
+        IDataChangeNotifier notifier)
     {
         _productRepository = productRepository;
         _restaurantRepository = restaurantRepository;
         _suppliersRepository = suppliersRepository;
+        _notifier = notifier;
     }
 
     public async Task<ResponseData<List<Products>>> GetProducts(Guid restaurantId)
@@ -61,6 +65,7 @@ public class ProductsService : IProductsService
             var product = new Products(dto, restaurant, supplier);
 
             await _productRepository.Add(product);
+            _notifier.Notify(DataArea.Products);
             return ResponseData<string>.Success("Produto adicionado com sucesso!", null);
         }
         catch (Exception ex)
@@ -100,6 +105,7 @@ public class ProductsService : IProductsService
             }
 
             await _productRepository.Update(product);
+            _notifier.Notify(DataArea.Products);
             return ResponseData<string>.Success("Produto editado com sucesso!", null);
         }
         catch (Exception ex)
@@ -118,6 +124,7 @@ public class ProductsService : IProductsService
                 return ResponseData<string>.Fail("Produto não encontrado no estoque.");
 
             await _productRepository.SoftDelete(product);
+            _notifier.Notify(DataArea.Products);
             return ResponseData<string>.Success("Produto removido com sucesso!", null);
         }
         catch (Exception ex)
@@ -146,6 +153,7 @@ public class ProductsService : IProductsService
             product.UpdatedAt = DateTime.Now;
 
             await _productRepository.Update(product);
+            _notifier.Notify(DataArea.Products);
             return ResponseData<Products>.Success("Produto quitado com sucesso!", product);
         }
         catch (Exception ex)

@@ -33,6 +33,7 @@ public static class ServiceCollectionExtensions
         collection.AddSingleton<RangoContext>();
         collection.AddDbContext<RangoContext>(op => op.UseNpgsql(connectionString));
         collection.AddSingleton<IUserSession, UserSession>();
+        collection.AddSingleton<IDataChangeNotifier, DataChangeNotifier>();
         collection.AddHttpClient<IAddressesServices, AddressesService>(cl =>
         {
             cl.BaseAddress = new Uri(viaCepUrl.TrimEnd('/') + "/");

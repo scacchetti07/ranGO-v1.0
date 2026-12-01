@@ -93,7 +93,7 @@
                     </StackPanel>
                 </StackPanel>
                 <!-- Dashboard Screen -->
-                <scr:DashboardView HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                <scr:DashboardView x:Name="DashboardScreen" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                 <!-- Storage Screen -->
                 <Carousel Name="TabStorage">
                     <Carousel.PageTransition>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Rango.App.Services;
 using Rango.Business.Enums;
@@ -45,22 +46,69 @@ public partial class DashboardViewModel : ViewModelBase
 
     private readonly IOrdersService _ordersService;
     private readonly IDishesService _dishesService;
+    private readonly DispatcherTimer _refreshDebounce;
+    private bool _isLoading;
+    private bool _reloadPending;
 
+    /// <summary>
+    /// Escuta as alterações feitas em qualquer tela e recarrega o resumo. Vários avisos seguidos
+    /// (ex.: salvar um prato que também muda pedidos) são agrupados em uma única recarga.
+    /// </summary>
     public DashboardViewModel(
         ISupplierServices supplierServices,
         IProductsService productsService,
         IOrdersService ordersService,
         IDishesService dishesService,
-        IUserSession session)
+        IUserSession session,
+        IDataChangeNotifier notifier)
     {
         _supplierServices = supplierServices;
         _productsService = productsService;
         _ordersService = ordersService;
         _dishesService = dishesService;
         _session = session;
+
+        _refreshDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        _refreshDebounce.Tick += async (_, _) =>
+        {
+            _refreshDebounce.Stop();
+            await LoadAsync();
+        };
+        notifier.Changed += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            _refreshDebounce.Stop();
+            _refreshDebounce.Start();
+        });
     }
 
+    /// <summary>
+    /// Carrega os indicadores. Se uma recarga for pedida enquanto outra está em andamento,
+    /// ela é executada logo em seguida, para nunca exibir dados desatualizados.
+    /// </summary>
     public async Task LoadAsync()
+    {
+        if (_isLoading)
+        {
+            _reloadPending = true;
+            return;
+        }
+
+        _isLoading = true;
+        try
+        {
+            do
+            {
+                _reloadPending = false;
+                await LoadIndicatorsAsync();
+            } while (_reloadPending);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task LoadIndicatorsAsync()
     {
         var delivery = await _supplierServices.GetSupplierInDelivery(_session.RestaurantId);
         CurrentSupply = delivery.isValid ? delivery.data : null;
@@ -76,11 +124,28 @@ public partial class DashboardViewModel : ViewModelBase
         OpenOrdersPercentage = orderList.Count == 0 ? 0 : OpenOrders * 100.0 / orderList.Count;
 
         var dishes = await _dishesService.GetDishes(_session.RestaurantId);
-        MostRecentlyFood.Clear();
-        foreach (var dish in (dishes.isValid ? dishes.data ?? [] : []).OrderByDescending(d => d.CreatedAt).Take(3))
-            MostRecentlyFood.Add(dish);
+        if (dishes.isValid)
+        {
+            var recent = (dishes.data ?? []).OrderByDescending(d => d.CreatedAt).Take(3).ToList();
+            if (!SameDishes(MostRecentlyFood, recent))
+            {
+                MostRecentlyFood.Clear();
+                foreach (var dish in recent)
+                    MostRecentlyFood.Add(dish);
+            }
+        }
         HasNoRecentFood = MostRecentlyFood.Count == 0;
     }
+
+    /// <summary>Evita recriar os cards (e recarregar as fotos) quando os pratos recentes não mudaram.</summary>
+    private static bool SameDishes(IList<Dishes> current, IList<Dishes> next)
+        => current.Count == next.Count && current.Zip(next).All(pair =>
+            pair.First.Id == pair.Second.Id &&
+            pair.First.UpdatedAt == pair.Second.UpdatedAt &&
+            pair.First.Name == pair.Second.Name &&
+            pair.First.Price == pair.Second.Price &&
+            pair.First.PhotoUrl == pair.Second.PhotoUrl &&
+            pair.First.IsAvailable == pair.Second.IsAvailable);
 
     /// <summary>
     /// Soma do total em estoque dividida pela soma dos limites máximos do contexto do dia

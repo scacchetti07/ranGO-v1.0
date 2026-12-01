@@ -18,13 +18,16 @@ public class SuppliersService : ISupplierServices
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly IAddressesRepository _addressesRepository;
     private readonly IProductRepository _productRepository;
+    private readonly IDataChangeNotifier _notifier;
 
     public SuppliersService(
         ISuppliersRepository suppliersRepository,
         IRestaurantRepository restaurantRepository,
         IAddressesRepository addressesRepository,
-        IProductRepository productRepository)
+        IProductRepository productRepository,
+        IDataChangeNotifier notifier)
     {
+        _notifier = notifier;
         _suppliersRepository = suppliersRepository;
         _restaurantRepository = restaurantRepository;
         _addressesRepository = addressesRepository;
@@ -113,6 +116,7 @@ public class SuppliersService : ISupplierServices
             var supplier = new Suppliers(dto, restaurant, address) { Products = products };
             await _suppliersRepository.Add(supplier);
 
+            _notifier.Notify(DataArea.Suppliers);
             return ResponseData<string>.Success("Fornecedor adicionado com sucesso!", null);
         }
         catch (Exception ex)
@@ -153,6 +157,7 @@ public class SuppliersService : ISupplierServices
                 return ResponseData<string>.Fail("Fornecedor não encontrado.");
 
             await _suppliersRepository.SoftDelete(supplier);
+            _notifier.Notify(DataArea.Suppliers);
             return ResponseData<string>.Success("Fornecedor removido com sucesso!", null);
         }
         catch (Exception ex)
@@ -230,6 +235,7 @@ public class SuppliersService : ISupplierServices
             supplier.Status = SupplierStatus.IN_TRANSIT;
             await _suppliersRepository.Update(supplier);
 
+            _notifier.Notify(DataArea.Suppliers);
             return ResponseData<string>.Success($"Entrega de '{supplier.DisplayName}' definida!", null);
         }
         catch (Exception ex)
@@ -249,6 +255,7 @@ public class SuppliersService : ISupplierServices
 
             current.Status = SupplierStatus.AVAILABLE;
             await _suppliersRepository.Update(current);
+            _notifier.Notify(DataArea.Suppliers);
             return ResponseData<string>.Success($"Entrega de '{current.DisplayName}' encerrada.", null);
         }
         catch (Exception ex)
@@ -289,6 +296,7 @@ public class SuppliersService : ISupplierServices
         supplier.Products.AddRange(products);
 
         await _suppliersRepository.Update(supplier);
+        _notifier.Notify(DataArea.Suppliers);
         return ResponseData<string>.Success(successMessage, null);
     }
 

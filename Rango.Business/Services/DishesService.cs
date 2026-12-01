@@ -1,5 +1,6 @@
 ﻿using Rango.Business.DTOs;
 using Rango.Business.DTOs.Dishes;
+using Rango.Business.Enums;
 using Rango.Business.Helpers;
 using Rango.Business.Interfaces.Repositories;
 using Rango.Business.Interfaces.Services;
@@ -24,13 +25,16 @@ public class DishesService : IDishesService
     private readonly IProductRepository _productRepository;
     private readonly IRestaurantRepository _restaurantRepository;
     private readonly IPhotoStorage _photoStorage;
+    private readonly IDataChangeNotifier _notifier;
 
     public DishesService(
         IDishesRepository dishesRepository,
         IProductRepository productRepository,
         IRestaurantRepository restaurantRepository,
-        IPhotoStorage photoStorage)
+        IPhotoStorage photoStorage,
+        IDataChangeNotifier notifier)
     {
+        _notifier = notifier;
         _dishesRepository = dishesRepository;
         _productRepository = productRepository;
         _restaurantRepository = restaurantRepository;
@@ -119,6 +123,7 @@ public class DishesService : IDishesService
             dish.Ingredients = await BuildIngredientsAsync(dish, dto);
 
             await _dishesRepository.Add(dish);
+            _notifier.Notify(DataArea.Dishes);
             return ResponseData<string>.Success("Prato adicionado com sucesso!", null);
         }
         catch (Exception ex)
@@ -180,6 +185,9 @@ public class DishesService : IDishesService
             if (oldPhoto is not null && oldPhoto != dish.PhotoUrl)
                 await TryDeletePhotoAsync(oldPhoto);
 
+            _notifier.Notify(DataArea.Dishes);
+            if (priceChanged)
+                _notifier.Notify(DataArea.Orders);
             return ResponseData<string>.Success("Prato editado com sucesso!", null);
         }
         catch (Exception ex)
@@ -204,6 +212,7 @@ public class DishesService : IDishesService
                 return ResponseData<string>.Fail("Prato não encontrado no cardápio.");
 
             await _dishesRepository.SoftDelete(dish);
+            _notifier.Notify(DataArea.Dishes);
             return ResponseData<string>.Success("Prato removido do cardápio!", null);
         }
         catch (Exception ex)

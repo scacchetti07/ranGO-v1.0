@@ -1,24 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.IO;
-using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MsBox.Avalonia;
-using MsBox.Avalonia.Dto;
-using MsBox.Avalonia.Enums;
 
 namespace Rango.App.ViewModels;
 
 public partial class OptionsViewModel : ViewModelBase
 {
-    public static event Action<bool> backupAction;
-
     private const string _light = "Claro";
     private const string _dark = "Escuro";
 
@@ -75,49 +65,5 @@ public partial class OptionsViewModel : ViewModelBase
             _dark => ThemeVariant.Dark,
             _ => null
         };
-    }
-
-    [RelayCommand]
-    private async Task DoRangoBackupAsync()
-    {
-        string Today = DateTime.Now.ToShortDateString().Replace('/', '.');
-        List<string> jsonLists = new() { "[]", "[]", "[]", "[]" };
-        var backupFilesName = new List<string>
-        {
-            "supplys.json", "products.json",
-            "orders.json", "foodMenu.json"
-        };
-
-        for (int i = 0; i < backupFilesName.Count; i++)
-        {
-            string dirPath = $@"C:\ranGO\Backup\{Today}\";
-            string filePath = dirPath + @$"\{backupFilesName[i]}";
-            if (File.Exists(filePath))
-                File.Delete(filePath);
-            else
-                Directory.CreateDirectory(dirPath);
-            await using StreamWriter sw = new(filePath);
-            await sw.WriteLineAsync(jsonLists[i]).ConfigureAwait(false);
-        }
-
-        var msgBox = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams
-        {
-            ContentHeader = "Backup realizado com Sucesso!",
-            ContentMessage = "O Backup dos dados registrados no software ranGO! foram salvos!",
-            ButtonDefinitions = ButtonEnum.Ok,
-            Icon = Icon.Success,
-            CanResize = false,
-            ShowInCenter = true,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            SystemDecorations = SystemDecorations.BorderOnly
-        });
-        await msgBox.ShowAsync().ConfigureAwait(false);
-        OnBackupAction(true);
-    }
-
-    protected virtual void OnBackupAction(bool obj)
-    {
-        backupAction?.Invoke(obj);
     }
 }
